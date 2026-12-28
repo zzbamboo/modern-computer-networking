@@ -1,6 +1,7 @@
 import { copyFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { defineConfig } from 'vitepress'
+import { mermaidMarkdown } from './mermaid.mjs'
 import { bookSidebar } from './sidebar.mjs'
 
 const repository = 'https://github.com/zzbamboo/modern-linux-networking'
@@ -33,15 +34,7 @@ export default defineConfig({
 
   markdown: {
     config(md) {
-      const renderFence = md.renderer.rules.fence
-      md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
-        const token = tokens[index]
-        if (token.info.trim().split(/\s+/)[0] === 'mermaid') {
-          const source = md.utils.escapeHtml(JSON.stringify(token.content))
-          return `<MermaidDiagram :source="${source}" />\n`
-        }
-        return renderFence(tokens, index, options, env, renderer)
-      }
+      mermaidMarkdown(md)
 
       const renderLink = md.renderer.rules.link_open
       md.renderer.rules.link_open = (tokens, index, options, env, renderer) => {

@@ -1,0 +1,21 @@
+.vp-doc .mermaid-diagram {
+  margin: 16px 0;
+  overflow-x: auto;
+  --mermaid-background: var(--vp-c-bg);
+}
+
+.vp-doc .mermaid-diagram > svg {
+  display: block;
+  margin: 0 auto;
+}
+
+.dark .vp-doc .mermaid-diagram {
+  --mermaid-mainBkg: var(--vp-c-bg-soft);
+  --mermaid-nodeBorder: var(--vp-c-brand-1);
+  --mermaid-nodeTextColor: var(--vp-c-text-1);
+  --mermaid-lineColor: var(--vp-c-text-2);
+  --mermaid-edgeLabelBackground: var(--vp-c-bg);
+  --mermaid-flowchartEdgeLabelColor: var(--vp-c-text-1);
+  --mermaid-clusterBkg: var(--vp-c-bg-alt);
+  --mermaid-clusterBorder: var(--vp-c-divider);
+}
