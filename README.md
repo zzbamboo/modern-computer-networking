@@ -13,6 +13,8 @@
 | [第三篇 Linux 高级网络](docs/03-advanced-networking/README.md) | 高级路由、代理与隧道、容器网络、负载均衡和可编程网络 |
 | [第四篇 Linux 网络实验](docs/04-network-labs/README.md) | 实验环境、操作步骤和结果验证 |
 
+本书**通常采用 OSI 七层模型的层次编号，同时使用 TCP/IP 协议体系讨论实际通信**。层名使用中英文标注，例如 L1 物理层（Physical Layer）和 L2 数据链路层（Data Link Layer）。[TCP/IP 协议族结构和协议](docs/01-network-fundamentals/02-tcp-ip-protocol-suite.md)
+
 ## 文档维护
 
 正文放在 `docs/` 下。网站侧栏和翻页顺序由 [SUMMARY.md](SUMMARY.md) 生成。新增、移动或重命名章节时，同步更新目录中的标题、链接和层级。

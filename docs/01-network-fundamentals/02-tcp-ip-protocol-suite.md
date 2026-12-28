@@ -1,102 +1,212 @@
 # TCP/IP协议族结构和协议
 
-TCP/IP 协议族以 IP 为核心。应用层定义通信双方交换什么消息，传输层负责端到端传输，网际层负责跨网络寻址和转发，链路层负责把数据送到下一跳。下图以 HTTPS 为例，箭头从上层消息指向承载它的下层协议，链路层以以太网为例。[RFC 1122](https://www.rfc-editor.org/rfc/rfc1122.html#section-1.1.3) · [RFC 9114](https://www.rfc-editor.org/rfc/rfc9114.html#section-2)
+## TCP/IP 分层与协议依赖
+
+本书**通常采用 OSI 七层模型的层次编号，同时使用 TCP/IP 协议体系讨论实际通信**。层名使用中英文标注，例如 L1 物理层（Physical Layer）和 L2 数据链路层（Data Link Layer）。
+
+TCP/IP 应用可以直接使用传输层服务，会话管理和数据表示可以由应用协议或应用库实现。[OSI 和 TCP/IP 分层模型](01-network-models-and-encapsulation.md) · [RFC 1122 第 1.1.3 节](https://www.rfc-editor.org/rfc/rfc1122.html#section-1.1.3)
+
+图中协议按层从上到下排列，箭头指向下方的承载协议或技术。链路层内用分组框标出 LLC（逻辑链路控制）和 MAC（介质访问控制）子层。
+
+<div class="tcp-ip-protocol-diagram">
 
 ```mermaid
+---
+config:
+  flowchart:
+    minNodeWidth: 16
+    wrappingWidth: 152
+    nodeSpacing: 16
+    rankSpacing: 6
+    padding: 5
+---
 flowchart TB
-    accTitle: HTTPS 的两种 TCP/IP 协议栈
-    subgraph application["应用层"]
-        h12["HTTP/1.1 或 HTTP/2"] --> tls["TLS"]
-        h3["HTTP/3"]
+    accTitle: TCP/IP 分层与协议承载关系
+    accDescr: 按 OSI 层号排列。每条箭头指向下方的承载协议或技术。
+    subgraph l7["L7 应用层（Application Layer）"]
+        clear["明文 HTTP/1.1、HTTP/2<br/>SSH"]
+        https["HTTPS<br/>HTTP/1.1、HTTP/2"]
+        log["Syslog"]
+        dns["传统 DNS"]
+        datagram["DHCP、NTP、SNMP<br/>TFTP、IKE"]
+        h3["HTTPS<br/>HTTP/3"]
+        tls["TLS"]
+        https & log --> tls
     end
-    subgraph transport["传输层"]
+    subgraph l4["L4 传输层（Transport Layer）"]
         tcp["TCP"]
-        quic["QUIC（集成 TLS 握手）"] --> udp["UDP"]
+        udp["UDP"]
+        quic["QUIC<br/>集成 TLS 1.3 握手"] --> udp
     end
-    subgraph internet["网际层"]
-        ip["IPv4 或 IPv6"]
+    subgraph l3["L3 网络层（Network Layer）"]
+        ipv4control["ICMPv4、IGMP<br/>OSPFv2"]
+        native["PIM、VRRP、RSVP-TE<br/>GRE、IP-in-IP<br/>IPsec（AH、原生 ESP）"]
+        ospf3["OSPFv3、SRv6"]
+        ndp["NDP、MLD"] --> icmp6["ICMPv6"]
+        isis["IS-IS"]
+        ip["IPv4 / IPv6"]
+        ipv4control -->|IPv4| ip
+        native --> ip
+        ospf3 & icmp6 -->|IPv6| ip
     end
-    subgraph link["链路层"]
-        ethernet["以太网"]
+    subgraph labels["标签转发（L2.5）"]
+        sr["SR-MPLS"] --> mpls["MPLS"]
     end
-    tls --> tcp
+    subgraph l2["L2 数据链路层（Data Link Layer）"]
+        ppp["PPP"] --> pppoe["PPPoE"]
+        qinq["QinQ"] --> vlan["VLAN（802.1Q）"]
+        ethcontrol["ARP、STP、LACP<br/>LLDP、MACsec"]
+        access["IEEE 802.1X<br/>EAPOL"]
+        subgraph llcsublayer["LLC 子层"]
+            llc["IEEE 802.2 LLC"]
+            snap["LLC/SNAP"]
+        end
+        subgraph mac["MAC 子层"]
+            ethernet["Ethernet MAC"]
+            wifi["IEEE 802.11 MAC"]
+        end
+        pppoe & vlan & ethcontrol & llc --> ethernet
+        access --> ethernet & wifi
+        snap --> wifi
+    end
+    subgraph l1["L1 物理层（Physical Layer）"]
+        ethphy["IEEE 802.3 PHY"]
+        wifiphy["IEEE 802.11 PHY"]
+        serial["RS-232"]
+    end
+    %% 不可见连线用于对齐跨层分组。
+    l7 ~~~ l4 ~~~ l3 ~~~ labels ~~~ l2
+    clear & tls & dns --> tcp
     h3 --> quic
-    tcp --> ip
-    udp --> ip
-    ip --> ethernet
+    dns & log & datagram --> udp
+    tcp & udp --> ip
+    isis --> llc
+    ip --> ethernet & snap & ppp
+    ip -->|经标签转发时| mpls --> ethernet
+    ethernet --> ethphy
+    wifi --> wifiphy
+    ppp --> serial
 ```
 
-下表沿用第 04 至 07 章的顺序。第 04 章对应四层模型中链路层的数据链路部分，第 05 章的网络层对应网际层。标有 **跨层** 的条目会说明它连接了哪些层，或为何它的用途和实际承载方式分属不同层。
+</div>
 
-## 数据链路层
+IPv6 直接交给 Ethernet MAC 时，Ethernet II 帧用 EtherType 标识 IPv6。经过 LLC/SNAP 封装时，IPv6 的 EtherType 位于 SNAP 首部。[RFC 2464](https://www.rfc-editor.org/rfc/rfc2464.html) · [RFC 9542 第 3 节](https://www.rfc-editor.org/rfc/rfc9542.html#section-3)
 
-| 协议或技术 | 用途与承载 |
+## L1 物理层（Physical Layer）
+
+物理层规定如何把比特转换成介质上的信号，以及接收端如何从信号恢复比特。[物理层详解](03-physical-layer.md)
+
+| 标准或技术 | 作用 |
 | --- | --- |
-| [Ethernet](04-data-link-layer/01-ethernet.md) | 定义以太网帧的格式和 MAC 寻址，在有线局域网中传输帧。 |
+| IEEE 802.3 PHY | 规定有线以太网的物理传输方式，例如 1000BASE-T 使用双绞线，1000BASE-SX 使用多模光纤。 |
+| IEEE 802.11 PHY | 规定无线局域网的射频信道、调制和编码方式。 |
+| RS-232 | 规定点对点串行接口的信号电平与接口信号，可用于设备控制台，也可提供 PPP 所用的串行链路。[RFC 1662](https://www.rfc-editor.org/rfc/rfc1662.html#section-2) |
+| DSL | 利用电话铜双绞线提供宽带接入，例如 ADSL。 |
+| PON | 利用无源光分路器，让多个用户共享运营商侧的光纤接入线路。 |
+| SONET / SDH | 规定同步光传送的线路速率、帧结构和复用方式。 |
+
+## L2 数据链路层（Data Link Layer）
+
+数据链路层按链路规则交付帧。用于虚拟二层网络的隧道还可借助外层 IP 网络传送帧。
+
+| 协议或技术 | 作用与承载 |
+| --- | --- |
+| [Ethernet](04-data-link-layer/01-ethernet.md) | 定义有线局域网的帧格式、MAC 寻址和帧校验。 |
 | [IEEE 802.11 MAC](04-data-link-layer/02-ieee-802-11-mac.md) | 定义 Wi-Fi 的 MAC 帧和无线信道访问方式。 |
-| [ARP](04-data-link-layer/03-arp.md) | **跨层**。由以太网直接承载，用于查询同一链路上 IPv4 下一跳的 MAC 地址。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) |
+| [ARP](04-data-link-layer/03-arp.md) | 在本地链路上查询 IPv4 下一跳的 MAC 地址。在以太网上，ARP 由以太网帧直接承载。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) |
 | [PPP](04-data-link-layer/04-ppp.md) | 在点对点链路上协商链路参数，并封装 IP 等网络层报文。 |
-| [PPPoE](04-data-link-layer/05-pppoe.md) | 在以太网帧内承载 PPP，常用于宽带接入。 |
-| [VLAN](04-data-link-layer/06-vlan.md) | 按 IEEE 802.1Q 给以太网帧加标签，用 VLAN ID 区分逻辑局域网。 |
-| [QinQ](04-data-link-layer/07-qinq.md) | 在客户 VLAN 标签外再加一层服务商标签，用于区分不同客户的流量。 |
+| [PPPoE](04-data-link-layer/05-pppoe.md) | 在以太网上发现接入端并建立 PPP 会话，通过以太网帧承载 PPP，常用于宽带接入。[RFC 2516](https://www.rfc-editor.org/rfc/rfc2516.html) |
+| [VLAN](04-data-link-layer/06-vlan.md) | 通过 IEEE 802.1Q 标签标识以太网帧所属的逻辑局域网。 |
+| [QinQ](04-data-link-layer/07-qinq.md) | 在客户 VLAN 标签外再加一层服务商标签，以区分不同客户的流量。 |
 | [STP](04-data-link-layer/08-stp.md) | 在有冗余链路的交换网络中选出无环的转发拓扑。 |
 | [LACP](04-data-link-layer/09-lacp.md) | 协商哪些物理链路可以组成一条逻辑链路。 |
 | [LLDP](04-data-link-layer/10-lldp.md) | 向直连邻居通告设备、端口和能力信息。 |
-| [IEEE 802.1X](04-data-link-layer/11-ieee-802-1x.md) | 对接入交换端口或无线网络的设备或用户进行认证，并控制是否放行流量。 |
+| [IEEE 802.1X](04-data-link-layer/11-ieee-802-1x.md) | 通过 EAPOL 交换接入认证消息，并根据认证结果控制端口是否放行流量。 |
 | [MACsec](04-data-link-layer/12-macsec.md) | 为链路上的以太网帧提供完整性保护和可选加密。 |
-| [L2TP](04-data-link-layer/13-l2tp.md) | **跨层**。跨 IP 网络隧道传送二层流量。L2TPv2 通常用 UDP 承载 PPP，L2TPv3 也可直接运行在 IP 上。[RFC 2661](https://www.rfc-editor.org/rfc/rfc2661.html#section-8) · [RFC 3931](https://www.rfc-editor.org/rfc/rfc3931.html) |
-| [VXLAN](04-data-link-layer/14-vxlan.md) | **跨层**。通过 UDP/IP 传送以太网帧，在三层网络上构建虚拟二层网络。 |
-| [Geneve](04-data-link-layer/15-geneve.md) | **跨层**。通过 UDP/IP 封装以太网帧等载荷，并可用扩展选项携带虚拟网络的元数据。[RFC 8926](https://www.rfc-editor.org/rfc/rfc8926.html) |
+| [L2TP](04-data-link-layer/13-l2tp.md) | L2TPv2 通过 UDP/IP 传送 PPP。L2TPv3 可通过 UDP/IP 或直接通过 IP 传送以太网等二层载荷。[RFC 2661](https://www.rfc-editor.org/rfc/rfc2661.html#section-8) · [RFC 3931](https://www.rfc-editor.org/rfc/rfc3931.html#section-4.1) |
+| [VXLAN](04-data-link-layer/14-vxlan.md) | 通过 UDP/IP 传送以太网帧，构建虚拟二层网络。[RFC 7348](https://www.rfc-editor.org/rfc/rfc7348.html) |
+| [Geneve](04-data-link-layer/15-geneve.md) | 通过 UDP/IP 传送以太网帧等载荷，可附带虚拟网络元数据。[RFC 8926](https://www.rfc-editor.org/rfc/rfc8926.html) |
 
-以 VXLAN 为例，省略外层链路首部后，线上报文从外到内是 `[外层 IP][UDP][VXLAN][内层以太网帧]`。[RFC 7348](https://www.rfc-editor.org/rfc/rfc7348.html#section-5)
+## L3 网络层（Network Layer）
 
-## 网络层
+网络层负责跨网络寻址和转发。路由、组播管理、故障检测和网络隧道等协议为转发提供控制或扩展能力。
 
-| 协议或技术 | 用途与承载 |
+| 协议或技术 | 作用与承载 |
 | --- | --- |
 | [IPv4](05-network-layer/01-ipv4.md) | 使用 32 位地址，让路由器把数据报逐跳转发到目的网络。 |
 | [IPv6](05-network-layer/02-ipv6.md) | 使用 128 位地址，并通过扩展首部承载可选的网络层功能。 |
-| [ICMP](05-network-layer/03-icmp.md) | 报告目的不可达等 IP 层错误，也提供 `ping` 使用的回显报文。IPv6 使用对应的 ICMPv6。 |
-| [NDP](05-network-layer/04-ndp.md) | **跨层**。使用 ICMPv6 发现邻居和路由器，并解析 IPv6 下一跳的链路层地址。[RFC 4861](https://www.rfc-editor.org/rfc/rfc4861.html#section-3) |
-| [IGMP](05-network-layer/05-igmp.md) | 让邻接路由器获知链路上的 IPv4 组播成员关系。 |
-| [MLD](05-network-layer/06-mld.md) | 使用 ICMPv6 让路由器发现直连链路上的 IPv6 组播监听者。 |
-| [OSPF](05-network-layer/07-ospf.md) | 直接通过 IP 交换链路状态，在同一自治系统内计算路由。 |
-| [IS-IS](05-network-layer/08-is-is.md) | **跨层**。在同一自治系统内计算路由，协议报文直接由链路层承载。[RFC 1195](https://www.rfc-editor.org/rfc/rfc1195.html) |
-| [BGP](05-network-layer/09-bgp.md) | **跨层**。用 TCP 连接交换网络可达性和路径属性，是自治系统间交换路由的主要协议。[RFC 4271](https://www.rfc-editor.org/rfc/rfc4271.html#section-1) |
-| [PIM](05-network-layer/10-pim.md) | 让路由器建立组播分发树，向有接收者的网络转发组播流量。 |
-| [VRRP](05-network-layer/11-vrrp.md) | **跨层**。通过 IP 通告选出当前负责转发的路由器，切换时由接任者继续使用同一虚拟 IP 和虚拟 MAC 地址。[RFC 9568](https://www.rfc-editor.org/rfc/rfc9568.html) |
-| [BFD](05-network-layer/12-bfd.md) | **跨层**。快速检测双向转发路径故障，在 IP 网络中通常通过 UDP 发送 BFD 控制报文。[RFC 5880](https://www.rfc-editor.org/rfc/rfc5880.html) · [RFC 5881](https://www.rfc-editor.org/rfc/rfc5881.html#section-4) |
-| [IPsec](05-network-layer/13-ipsec.md) | 在 IP 层保护流量。**跨层**的例子是 NAT 穿越时将 ESP 报文封装在 UDP 中。[RFC 4301](https://www.rfc-editor.org/rfc/rfc4301.html) · [RFC 3948](https://www.rfc-editor.org/rfc/rfc3948.html) |
-| [GRE](05-network-layer/14-gre.md) | 在外层 IP 报文内承载多种协议的载荷，用于建立通用隧道。 |
-| [IP-in-IP](05-network-layer/15-ip-in-ip.md) | 把一个 IP 数据报装进另一个 IP 数据报，例如在 IPv4 中封装 IPv4。 |
-| [WireGuard](05-network-layer/16-wireguard.md) | **跨层**。把加密后的内层 IP 包放进外层 UDP/IP 报文，构建三层 VPN。[WireGuard 协议](https://www.wireguard.com/protocol/) |
-| [MPLS](05-network-layer/17-mpls.md) | **跨层**。按标签转发报文。承载 IP 时，标签栈位于链路层首部和内层 IP 首部之间，常称 L2.5。[RFC 3032](https://www.rfc-editor.org/rfc/rfc3032.html#section-2.1) |
-| [LDP](05-network-layer/18-ldp.md) | **跨层**。用 UDP 发现邻居，用 TCP 会话交换 MPLS 标签绑定。[RFC 5036](https://www.rfc-editor.org/rfc/rfc5036.html#section-2.5) |
-| [RSVP-TE](05-network-layer/19-rsvp-te.md) | **跨层**。通过 IP 寻址和传递信令，建立可预留资源的 MPLS 流量工程路径。[RFC 3209](https://www.rfc-editor.org/rfc/rfc3209.html) |
-| [SR-MPLS](05-network-layer/20-sr-mpls.md) | **跨层**。把有序的路径段编码成 MPLS 标签栈，引导报文经过指定路径。[RFC 8660](https://www.rfc-editor.org/rfc/rfc8660.html) |
-| [SRv6](05-network-layer/21-srv6.md) | 用 IPv6 地址表示路径段，可通过段路由首部携带一系列要经过的路径段。 |
-| [EVPN](05-network-layer/22-evpn.md) | **跨层**。借助 BGP 分发 MAC 地址等可达信息，为 MPLS 或 VXLAN 承载的以太网 VPN 提供控制平面。[RFC 7432](https://www.rfc-editor.org/rfc/rfc7432.html) · [RFC 8365](https://www.rfc-editor.org/rfc/rfc8365.html) |
+| [ICMPv4 / ICMPv6](05-network-layer/03-icmp.md) | 分别由 IPv4 和 IPv6 承载，报告目的不可达等错误，也提供回显请求和应答。 |
+| [NDP](05-network-layer/04-ndp.md) | 通过 ICMPv6 发现邻居和路由器，并解析 IPv6 下一跳的链路层地址。[RFC 4861](https://www.rfc-editor.org/rfc/rfc4861.html#section-3) |
+| [IGMP](05-network-layer/05-igmp.md) | 直接通过 IPv4 通告组播成员关系，让本地链路上的路由器知道哪些组有接收者。 |
+| [MLD](05-network-layer/06-mld.md) | 通过 ICMPv6 通告组播监听情况，让路由器发现直连链路上的 IPv6 组播接收者。 |
+| [OSPF](05-network-layer/07-ospf.md) | 交换链路状态，在自治系统内计算路由。OSPFv2 由 IPv4 承载，OSPFv3 通常由 IPv6 承载。[RFC 2328](https://www.rfc-editor.org/rfc/rfc2328.html) · [RFC 5340](https://www.rfc-editor.org/rfc/rfc5340.html) · [RFC 7949](https://datatracker.ietf.org/doc/html/rfc7949) |
+| [IS-IS](05-network-layer/08-is-is.md) | 交换链路状态，在自治系统内计算路由，协议报文由链路层直接承载。[RFC 1195](https://www.rfc-editor.org/rfc/rfc1195.html) |
+| [BGP](05-network-layer/09-bgp.md) | 通过 TCP 交换网络可达性和路径属性，主要用于自治系统间交换路由。[RFC 4271](https://www.rfc-editor.org/rfc/rfc4271.html) |
+| [PIM](05-network-layer/10-pim.md) | 通过 IP 在路由器间交换控制报文，建立组播分发树。 |
+| [VRRP](05-network-layer/11-vrrp.md) | 通过 IP 通告选出负责转发的路由器，切换后接任者继续使用同一虚拟 IP 和虚拟 MAC 地址。[RFC 9568](https://www.rfc-editor.org/rfc/rfc9568.html) |
+| [BFD](05-network-layer/12-bfd.md) | 快速检测双向转发路径故障，在 IP 网络中通常通过 UDP 发送控制报文。[RFC 5880](https://www.rfc-editor.org/rfc/rfc5880.html) · [RFC 5881](https://www.rfc-editor.org/rfc/rfc5881.html#section-4) |
+| [IPsec](05-network-layer/13-ipsec.md) | 使用 AH 或 ESP 在 IP 层保护流量。ESP 在 NAT 穿越场景中可封装在 UDP 内。[RFC 4301](https://www.rfc-editor.org/rfc/rfc4301.html) · [RFC 3948](https://www.rfc-editor.org/rfc/rfc3948.html) |
+| [GRE](05-network-layer/14-gre.md) | 在外层 IP 报文内封装多种协议的载荷，建立通用隧道。 |
+| [IP-in-IP](05-network-layer/15-ip-in-ip.md) | 把内层 IP 报文封装进外层 IP 报文，例如 IPv4 封装在 IPv4 中或 IPv6 封装在 IPv6 中。[RFC 2003](https://www.rfc-editor.org/rfc/rfc2003.html) · [RFC 2473](https://www.rfc-editor.org/rfc/rfc2473.html) |
+| [WireGuard](05-network-layer/16-wireguard.md) | 将加密的内层 IP 报文通过 UDP/IP 传送，建立三层 VPN。[WireGuard 协议](https://www.wireguard.com/protocol/) |
+| [MPLS](05-network-layer/17-mpls.md) | 按标签转发报文。转发 IP 流量时，标签栈位于链路层首部与 IP 首部之间，常称 L2.5。[RFC 3032](https://www.rfc-editor.org/rfc/rfc3032.html#section-2.1) |
+| [LDP](05-network-layer/18-ldp.md) | 通过 UDP 发现邻居，通过 TCP 会话分发 MPLS 标签绑定。[RFC 5036](https://www.rfc-editor.org/rfc/rfc5036.html#section-2.5) |
+| [RSVP-TE](05-network-layer/19-rsvp-te.md) | 通过 IP 传送信令，建立可预留资源的 MPLS 流量工程路径。[RFC 3209](https://www.rfc-editor.org/rfc/rfc3209.html) |
+| [SR-MPLS](05-network-layer/20-sr-mpls.md) | 用 MPLS 标签栈编码有序的路径段，引导报文经过指定路径。[RFC 8660](https://www.rfc-editor.org/rfc/rfc8660.html) |
+| [SRv6](05-network-layer/21-srv6.md) | 用 IPv6 地址表示路径段，可用段路由首部携带一系列路径段。 |
+| [EVPN](05-network-layer/22-evpn.md) | 用 BGP 分发 MAC 地址等可达信息，为使用 MPLS 或 VXLAN 等转发封装的以太网 VPN 提供控制平面。[RFC 7432](https://www.rfc-editor.org/rfc/rfc7432.html) · [RFC 8365](https://www.rfc-editor.org/rfc/rfc8365.html) |
 
-## 传输层
+## L4 传输层（Transport Layer）
 
-| 协议 | 用途与承载 |
+传输层为端系统上的应用提供端到端传输。TCP 和 UDP 都由 IP 承载，QUIC 在 UDP 上提供传输服务。
+
+在 OSI 协议体系中，X.224 提供面向连接的传输服务，供 X.225 会话协议使用。[ITU-T X.224](https://www.itu.int/rec/T-REC-X.224/en) · [ITU-T X.225 第 5.3 节](https://www.itu.int/rec/dologin_pub.asp?id=T-REC-X.225-199511-I%21%21PDF-E&lang=e&type=items#page=19)
+
+| 协议 | 作用与承载 |
 | --- | --- |
 | [TCP](06-transport-layer/01-tcp.md) | 在 IP 之上提供面向连接、可靠且有序的字节流。 |
-| [UDP](06-transport-layer/02-udp.md) | 在 IP 之上提供无连接的数据报传输，不保证交付和顺序。 |
-| [QUIC](06-transport-layer/03-quic.md) | 在同属传输层的 UDP 上提供多路复用的可靠流，并集成 TLS 1.3 握手，为 HTTP/3 提供传输服务。[RFC 9000](https://www.rfc-editor.org/rfc/rfc9000.html) · [RFC 9001](https://www.rfc-editor.org/rfc/rfc9001.html) |
+| [UDP](06-transport-layer/02-udp.md) | 在 IP 之上以无连接方式传送独立的数据报。 |
+| [QUIC](06-transport-layer/03-quic.md) | 在 UDP 之上提供多路复用的可靠流，集成 TLS 1.3 握手并用协商出的密钥保护数据包，为 HTTP/3 提供传输服务。[RFC 9000](https://www.rfc-editor.org/rfc/rfc9000.html) · [RFC 9001](https://www.rfc-editor.org/rfc/rfc9001.html#section-4) |
 
-## 应用层
+## L5 会话层（Session Layer）
 
-| 协议 | 用途与承载 |
+会话层建立和释放会话，管理通信双方的对话，并可设置同步点以便恢复。X.225 定义面向连接的 OSI 会话协议，为表示层提供这些服务。[ITU-T X.225](https://www.itu.int/rec/T-REC-X.225/en)
+
+## L6 表示层（Presentation Layer）
+
+表示层让通信双方按一致的规则解释数据。X.226 定义面向连接的 OSI 表示协议，在会话服务之上协商表示上下文，为抽象语法选定传输语法。[ITU-T X.226](https://www.itu.int/rec/T-REC-X.226/en)
+
+## L7 应用层（Application Layer）
+
+应用层协议定义应用交换的消息及处理这些消息的规则。
+
+在 OSI 协议体系中，X.227 定义面向连接的关联控制协议（ACSE），通过表示服务建立或释放应用关联。[ITU-T X.227 第 6 节](https://www.itu.int/rec/dologin_pub.asp?id=T-REC-X.227-199504-I%21%21PDF-E&lang=e&type=items#page=14)
+
+| 协议或技术 | 作用与承载 |
 | --- | --- |
-| [DNS](07-application-layer/01-dns.md) | 查询域名对应的 IP 地址等记录，传统 DNS 可使用 UDP 或 TCP。 |
-| [DHCP](07-application-layer/02-dhcp.md) | **跨层**。通过 UDP 为主机自动分配 IP 地址或提供 DNS 服务器等网络配置。[RFC 2131](https://www.rfc-editor.org/rfc/rfc2131.html) · [RFC 9915](https://www.rfc-editor.org/rfc/rfc9915.html) |
-| [HTTP](07-application-layer/03-http.md) | 定义客户端请求和服务器响应的语义，用于获取资源和调用 Web API。 |
-| [HTTPS](07-application-layer/04-https.md) | 通过 TLS 保护的连接使用 HTTP，常见的两种协议栈见上图。 |
-| [TLS](07-application-layer/05-tls.md) | **跨层**。为应用提供对端认证、加密和完整性保护。用于 TCP 时通过 TLS 记录层传输，在 QUIC 中由 QUIC 承载 TLS 握手并保护数据包。[RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html) · [RFC 9001](https://www.rfc-editor.org/rfc/rfc9001.html#section-4) |
-| [SSH](07-application-layer/06-ssh.md) | 提供安全的远程登录、命令执行和端口转发，通常使用 TCP。 |
-| [NTP](07-application-layer/07-ntp.md) | 通过网络对时，通常使用 UDP。 |
-| [SNMP](07-application-layer/08-snmp.md) | 查询和管理网络设备，并接收设备发出的告警通知。 |
-| [Syslog](07-application-layer/09-syslog.md) | 定义系统日志的消息格式，支持把日志发往远程收集器。 |
+| [DNS](07-application-layer/01-dns.md) | 查询域名的 IP 地址等记录，传统 DNS 使用 UDP 或 TCP。 |
+| [DHCP](07-application-layer/02-dhcp.md) | 通过 UDP 为主机分配 IP 地址，或提供 DNS 服务器等网络配置。[RFC 2131](https://www.rfc-editor.org/rfc/rfc2131.html) · [RFC 9915](https://www.rfc-editor.org/rfc/rfc9915.html) |
+| [HTTP](07-application-layer/03-http.md) | 定义客户端请求和服务器响应的语义，用于获取资源或调用 Web API。 |
+| [HTTPS](07-application-layer/04-https.md) | 使用 TLS 保护 HTTP 通信。HTTP/1.1 和 HTTP/2 的常见路径是 TLS/TCP，HTTP/3 使用集成 TLS 握手的 QUIC。[RFC 9114 第 2 节](https://www.rfc-editor.org/rfc/rfc9114.html#section-2) |
+| [TLS](07-application-layer/05-tls.md) | 为应用提供对端认证、加密和完整性保护。在 TCP 上使用 TLS 记录层，也可为 QUIC 提供握手和密钥协商。[RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html) · [RFC 9001](https://www.rfc-editor.org/rfc/rfc9001.html) |
+| [SSH](07-application-layer/06-ssh.md) | 通常通过 TCP 提供安全的远程登录、命令执行和端口转发。 |
+| [NTP](07-application-layer/07-ntp.md) | 通常通过 UDP 同步网络设备的时钟。 |
+| [SNMP](07-application-layer/08-snmp.md) | 查询和管理网络设备，并接收设备通知，常用 UDP 传输。[RFC 3417](https://www.rfc-editor.org/rfc/rfc3417.html#section-3) |
+| [Syslog](07-application-layer/09-syslog.md) | 定义系统日志的消息格式，可通过 UDP 或 TLS 将日志发往远程收集器。[RFC 5424](https://www.rfc-editor.org/rfc/rfc5424.html) · [RFC 5425](https://www.rfc-editor.org/rfc/rfc5425.html) · [RFC 5426](https://www.rfc-editor.org/rfc/rfc5426.html) |
 | [TFTP](07-application-layer/10-tftp.md) | 通过 UDP 读写文件，常用于网络启动和设备部署。 |
-| [IKE](07-application-layer/11-ike.md) | **跨层**。通常通过 UDP 交换控制报文，为 IPsec 进行对端认证并协商安全关联和密钥。[RFC 7296](https://www.rfc-editor.org/rfc/rfc7296.html) |
+| [IKE](07-application-layer/11-ike.md) | 为 IPsec 进行对端认证并协商安全关联，通常使用 UDP 交换控制报文。[RFC 7296](https://www.rfc-editor.org/rfc/rfc7296.html) |
+
+<style scoped>
+:global(.VPDoc .content:has(.tcp-ip-protocol-diagram)) {
+  container-type: inline-size;
+}
+
+.tcp-ip-protocol-diagram {
+  width: min(100cqw, 59rem);
+  margin-inline: calc((100% - min(100cqw, 59rem)) / 2);
+}
+
+.tcp-ip-protocol-diagram :deep(.mermaid-diagram > svg) {
+  min-width: 49rem;
+}
+</style>
