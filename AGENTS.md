@@ -8,3 +8,5 @@
 - 修改后运行 `pnpm check` 和 `pnpm docs:build`。
 - 最后的页面展示检查由开发者来做。
 - 该项目的阅读者默认有计算机、计算机网络基础。
+- docs/01-network-fundamentals/ 下的04～07这种协议的不要引用`hell`示例，并且在讲协议时优先使用ASCII 协议报文格式图，并给出RFC网页地址。
+- docs/ 01-network-fundamentals 02-linux-networking 03-advanced-networking 的内容中都不需要写linux实验，实验最后统一放在04-network-labs中。
