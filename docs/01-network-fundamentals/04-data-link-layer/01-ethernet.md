@@ -28,7 +28,7 @@
 
 Length 和 Type 共用帧首偏移 `12` 处的两个字节。**发送端按所用的封装格式填写这个字段。**
 
-- **用 Type。** 采用 Ethernet II 封装时，发送端在这里填写 EtherType，接收端据此识别后续协议。以太网上的 IPv4、ARP 和 IPv6 通常采用这种封装，对应的 EtherType 分别是 `0x0800`、`0x0806` 和 `0x86dd`。[RFC 1122 第 2.3.3 节](https://www.rfc-editor.org/rfc/rfc1122.html#section-2.3.3) · [IEEE 802 编号表](https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml)
+- **用 Type。** 采用 Ethernet II 封装时，发送端在这里填写 EtherType，接收端据此识别紧随其后的协议或标签。例如，`0x0800` 表示接下来是 IPv4 首部。[RFC 1122 第 2.3.3 节](https://www.rfc-editor.org/rfc/rfc1122.html#section-2.3.3) · [RFC 9542](https://www.rfc-editor.org/rfc/rfc9542.html)
 - **用 Length。** 按 IEEE 802.2 LLC 封装发送时，例如标准 STP 的 BPDU，发送端在这里填写 LLC 首部和其承载数据的总字节数，填充另计。接收端根据 LLC 首部识别上层协议。使用 SNAP 扩展时，SNAP 首部也计入长度，协议标识由 SNAP 携带。[IEEE 802.1 工作组的封装示例](https://www.ieee802.org/1/files/public/docs2013/bz-nfinn-LLC-tag-stacking-0813-v02.pdf#page=6) · [RFC 1042](https://www.rfc-editor.org/rfc/rfc1042.html)
 
 同一个 100 字节的 IPv4 数据报可以用两种格式封装。Ethernet II 在偏移 `12` 处放 `08 00`。RFC 1042 的 LLC/SNAP 封装在同一位置放 `00 6c`，即 8 字节首部加 100 字节 IPv4 数据报，IPv4 的 `08 00` 放在 SNAP 首部末尾。下图省略 FCS。[RFC 894](https://www.rfc-editor.org/rfc/rfc894.html) · [RFC 1042](https://www.rfc-editor.org/rfc/rfc1042.html)
@@ -46,7 +46,48 @@ LLC/SNAP     [Dst MAC][Src MAC][00 6c][aa aa 03 00 00 00 08 00][IPv4 datagram (1
 | `1501`–`1535`（`0x05dd`–`0x05ff`） | 两种解释之间的未定义区间。 |
 | `1536`–`65535`（`0x0600`–`0xffff`） | 按 Type 读取，字段值是 EtherType。 |
 
-如果在偏移 `12` 处读到 `0x8100`，它标识一个 IEEE 802.1Q 客户 VLAN 标签，需要越过 4 字节标签再读后面的 Length/Type。带一个标签、仍承载 1500 字节 IP 数据报的帧长为 1522 字节（含 FCS）。[IEEE 802 编号表](https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml) · [VLAN](06-vlan.md)
+### Ethernet II 的 EtherType 速查表
+
+下表按 Type 值从小到大排列。例如，抓包时看到 Type 字段的两个字节是 `86 dd`，就查 `0x86dd`（IPv6）。[IEEE 802 编号表](https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml) · [IEEE 802.3 控制帧示例](https://www.ieee802.org/1/files/public/docs2005/aj-martin-use-cases-0905.pdf#page=34) · [RFC 5332 第 4 节](https://www.rfc-editor.org/rfc/rfc5332.html#section-4)
+
+| Type 值 | 协议或标签 | 含义与用途 |
+| --- | --- | --- |
+| `0x0800` | [IPv4](../05-network-layer/01-ipv4.md) | 承载 IPv4 数据报。 |
+| `0x0806` | [ARP](03-arp.md) | 根据 IPv4 地址查询 MAC 地址，请求和应答都用此值。 |
+| `0x8035` | [RARP](https://www.rfc-editor.org/rfc/rfc903.html) | 早期主机根据自身的 MAC 地址查询 IPv4 地址。 |
+| `0x8100` | [802.1Q C-Tag](06-vlan.md) | 客户 VLAN 标签，常见于单标签帧和 QinQ 内层。 |
+| `0x86dd` | [IPv6](../05-network-layer/02-ipv6.md) | 承载 IPv6 数据报，包括[邻居发现](../05-network-layer/04-ndp.md)报文。 |
+| `0x8808` | MAC Control | 操作码为 `0x0001` 时表示 PAUSE 流控帧。 |
+| `0x8809` | Slow Protocols | 子类型为 `0x01` 时表示链路聚合控制协议（[LACP](09-lacp.md)）。 |
+| `0x8847` | [MPLS](../05-network-layer/17-mpls.md) | 用于单播帧，以及栈顶标签由下游分配的组播帧。 |
+| `0x8848` | MPLS（上游分配） | 仅用于栈顶标签由上游分配的组播以太网帧。 |
+| `0x8863` | [PPPoE 发现](05-pppoe.md) | 发现接入集中器、建立或终止会话。 |
+| `0x8864` | [PPPoE 会话](05-pppoe.md) | PPPoE 首部之后是 PPP 协议号和数据。 |
+| `0x888e` | [802.1X EAPOL](11-ieee-802-1x.md) | 在局域网内传送端口接入认证等控制报文。 |
+| `0x88a8` | [802.1Q S-Tag](07-qinq.md) | 服务 VLAN 标签，常见于 QinQ 外层。 |
+| `0x88cc` | [LLDP](10-lldp.md) | 向直连邻居通告设备和端口信息。 |
+| `0x88e5` | [MACsec](12-macsec.md) | 标识受完整性保护、可选加密的以太网帧。 |
+| `0x88f7` | PTP（IEEE 1588） | 直接在以太网上传送精确时间同步报文。 |
+| `0x8902` | [以太网 CFM](https://www.rfc-editor.org/rfc/rfc7455.html) | 检查以太网连通性并定位故障。 |
+| `0x8915` | [RoCE v1](https://docs.nvidia.com/doca/sdk/rdma-over-converged-ethernet.pdf#page=4) | 在以太网上承载远程直接内存访问（RDMA）报文。 |
+
+**EtherType 只标识紧随其后的内容。** 例如，以太网直接承载 IPv4 时，无论里面是 TCP 还是 UDP，Type 都是 `0x0800`。接收端再读 IPv4 首部的 `Protocol` 字段，`6` 表示 TCP，`17` 表示 UDP。[IANA 协议号表](https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml)
+
+### 带 VLAN 标签时如何找到内层协议
+
+遇到 `0x8100` 或 `0x88a8` 时，这两个字节就是标签协议标识符（TPID），紧随其后的是 2 字节标签控制信息（TCI）。**每读完一个 4 字节的 VLAN 标签，就再读一次 Length/Type。** [RFC 9542](https://www.rfc-editor.org/rfc/rfc9542.html) · [IEEE 802.1Q 标签格式](https://www.ieee802.org/1/files/public/docs2020/dk-fedyk-dot1aedk-vlan-discussion-0320-v01.pdf#page=6)
+
+下面三帧承载同一个 IPv4 数据报，从偏移 `12` 开始列出字节。每对方括号表示一个 VLAN 标签。
+
+```
+Untagged  08 00  IPv4 ...
+802.1Q    [81 00 00 64] 08 00  IPv4 ...
+QinQ      [88 a8 00 c8] [81 00 00 64] 08 00  IPv4 ...
+```
+
+三帧中标识 IPv4 的 `08 00` 分别位于偏移 `12`、`16` 和 `20`。TCI 的低 12 位是 VLAN ID，因此 QinQ 帧的外层 `00 c8` 对应服务 VLAN 200，内层 `00 64` 对应客户 VLAN 100。
+
+承载 1500 字节 IP 数据报时，单标签帧长为 `14 + 4 + 1500 + 4 = 1522` 字节（含 FCS），双标签帧再多 4 字节，长 1526 字节。
 
 ## 目的 MAC 地址如何确定
 
