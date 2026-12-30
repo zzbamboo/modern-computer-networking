@@ -92,7 +92,7 @@ flowchart TB
 
 </div>
 
-图中的几条路径对应不同的封装。Ethernet II 帧用以太网首部里的 EtherType 标识 IPv6。采用 [LLC/SNAP](04-data-link-layer/03-ieee-802-2-llc.md#snap-首部格式) 封装时，同一个 EtherType 位于 SNAP 首部。STP 则直接用 LLC 的服务访问点标识协议，省去 SNAP 首部。[RFC 2464](https://www.rfc-editor.org/rfc/rfc2464.html) · [RFC 9542 第 3 节](https://www.rfc-editor.org/rfc/rfc9542.html#section-3)
+图中的几条路径对应不同的封装。Ethernet II 帧用以太网首部里的 EtherType 标识 IPv6。采用 [LLC/SNAP](04-data-link-layer/05-ieee-802-2-llc.md#snap-首部格式) 封装时，同一个 EtherType 位于 SNAP 首部。STP 则直接用 LLC 的服务访问点标识协议，省去 SNAP 首部。[RFC 2464](https://www.rfc-editor.org/rfc/rfc2464.html) · [RFC 9542 第 3 节](https://www.rfc-editor.org/rfc/rfc9542.html#section-3)
 
 ## L1 物理层（Physical Layer）
 
@@ -109,26 +109,26 @@ flowchart TB
 
 ## L2 数据链路层（Data Link Layer）
 
-数据链路层按链路规则交付帧。用于虚拟二层网络的隧道还可借助外层 IP 网络传送帧。
+[数据链路层](04-data-link-layer/01-data-link-layer-fundamentals.md)按链路规则交付帧。[二层交换机](04-data-link-layer/02-layer-2-switching.md)根据目的 MAC 地址选择出站端口。用于虚拟二层网络的隧道还可借助外层 IP 网络传送帧。
 
 | 协议或技术 | 作用与承载 |
 | --- | --- |
-| [IEEE 802.3 Ethernet](04-data-link-layer/01-ieee-802-3-ethernet.md) | 定义以太网的帧格式、MAC 寻址和帧校验。 |
-| [IEEE 802.11 WLAN](04-data-link-layer/02-ieee-802-11-wlan.md) | 定义无线局域网的 MAC 帧和无线信道访问方式。 |
-| [IEEE 802.2 LLC](04-data-link-layer/03-ieee-802-2-llc.md) | 在 MAC 子层之上通过服务访问点区分协议，也可用 SNAP 扩展携带 EtherType。 |
-| [ARP](04-data-link-layer/04-arp.md) | 在本地链路上查询 IPv4 下一跳的 MAC 地址。Ethernet II 帧用 EtherType `0x0806` 标识 ARP。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) |
-| [PPP](04-data-link-layer/05-ppp.md) | 在点对点链路上协商链路参数，并封装 IP 等网络层报文。 |
-| [PPPoE](04-data-link-layer/06-pppoe.md) | 在以太网上发现接入端并建立 PPP 会话，通过以太网帧承载 PPP，常用于宽带接入。[RFC 2516](https://www.rfc-editor.org/rfc/rfc2516.html) |
-| [VLAN](04-data-link-layer/07-vlan.md) | 通过 IEEE 802.1Q 标签标识以太网帧所属的逻辑局域网。 |
-| [QinQ](04-data-link-layer/08-qinq.md) | 在客户 VLAN 标签外再加一层服务商标签，以区分不同客户的流量。 |
-| [STP](04-data-link-layer/09-stp.md) | 在有冗余链路的交换网络中选出无环的转发拓扑。 |
-| [LACP](04-data-link-layer/10-lacp.md) | 协商哪些物理链路可以组成一条逻辑链路。 |
-| [LLDP](04-data-link-layer/11-lldp.md) | 向直连邻居通告设备、端口和能力信息。 |
-| [IEEE 802.1X](04-data-link-layer/12-ieee-802-1x.md) | 通过 EAPOL 交换接入认证消息，并根据认证结果控制端口是否放行流量。 |
-| [MACsec](04-data-link-layer/13-macsec.md) | 为链路上的以太网帧提供完整性保护和可选加密。 |
-| [L2TP](04-data-link-layer/14-l2tp.md) | L2TPv2 通过 UDP/IP 传送 PPP。L2TPv3 可通过 UDP/IP 或直接通过 IP 传送以太网等二层载荷。[RFC 2661](https://www.rfc-editor.org/rfc/rfc2661.html#section-8) · [RFC 3931](https://www.rfc-editor.org/rfc/rfc3931.html#section-4.1) |
-| [VXLAN](04-data-link-layer/15-vxlan.md) | 通过 UDP/IP 传送以太网帧，构建虚拟二层网络。[RFC 7348](https://www.rfc-editor.org/rfc/rfc7348.html) |
-| [Geneve](04-data-link-layer/16-geneve.md) | 通过 UDP/IP 传送以太网帧等载荷，可附带虚拟网络元数据。[RFC 8926](https://www.rfc-editor.org/rfc/rfc8926.html) |
+| [IEEE 802.3 Ethernet](04-data-link-layer/03-ieee-802-3-ethernet.md) | 定义以太网的帧格式、MAC 寻址和帧校验。 |
+| [IEEE 802.11 WLAN](04-data-link-layer/04-ieee-802-11-wlan.md) | 定义无线局域网的 MAC 帧和无线信道访问方式。 |
+| [IEEE 802.2 LLC](04-data-link-layer/05-ieee-802-2-llc.md) | 在 MAC 子层之上通过服务访问点区分协议，也可用 SNAP 扩展携带 EtherType。 |
+| [ARP](04-data-link-layer/06-arp.md) | 在本地链路上查询 IPv4 下一跳的 MAC 地址。Ethernet II 帧用 EtherType `0x0806` 标识 ARP。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) |
+| [PPP](04-data-link-layer/07-ppp.md) | 在点对点链路上协商链路参数，并封装 IP 等网络层报文。 |
+| [PPPoE](04-data-link-layer/08-pppoe.md) | 在以太网上发现接入端并建立 PPP 会话，通过以太网帧承载 PPP，常用于宽带接入。[RFC 2516](https://www.rfc-editor.org/rfc/rfc2516.html) |
+| [IEEE 802.1Q VLAN](04-data-link-layer/09-ieee-802-1q-vlan.md) | 通过 IEEE 802.1Q 标签标识以太网帧所属的逻辑局域网。 |
+| [QinQ](04-data-link-layer/09-ieee-802-1q-vlan.md#qinq-与运营商桥接) | 在客户 VLAN 标签外再加一层服务商标签，以区分不同客户的流量。 |
+| [STP、RSTP 与 MSTP](04-data-link-layer/10-stp.md) | 在有冗余链路的交换网络中选出无环的转发拓扑。 |
+| [IEEE 802.1AX LACP](04-data-link-layer/11-ieee-802-1ax-lacp.md) | 协商哪些物理链路可以组成一条逻辑链路。 |
+| [IEEE 802.1AB LLDP](04-data-link-layer/12-ieee-802-1ab-lldp.md) | 向直连邻居通告设备、端口和能力信息。 |
+| [IEEE 802.1X](04-data-link-layer/13-ieee-802-1x.md) | 通过 EAPOL 交换接入认证消息，并根据认证结果控制端口是否放行流量。 |
+| [IEEE 802.1AE MACsec](04-data-link-layer/14-ieee-802-1ae-macsec.md) | 为链路上的以太网帧提供完整性保护和可选加密。 |
+| [L2TP](04-data-link-layer/15-l2tp.md) | L2TPv2 通过 UDP/IP 传送 PPP。L2TPv3 可通过 UDP/IP 或直接通过 IP 传送以太网等二层载荷。[RFC 2661](https://www.rfc-editor.org/rfc/rfc2661.html#section-8) · [RFC 3931](https://www.rfc-editor.org/rfc/rfc3931.html#section-4.1) |
+| [VXLAN](04-data-link-layer/16-vxlan.md) | 通过 UDP/IP 传送以太网帧，构建虚拟二层网络。[RFC 7348](https://www.rfc-editor.org/rfc/rfc7348.html) |
+| [Geneve](04-data-link-layer/17-geneve.md) | 通过 UDP/IP 传送以太网帧等载荷，可附带虚拟网络元数据。[RFC 8926](https://www.rfc-editor.org/rfc/rfc8926.html) |
 
 ## L3 网络层（Network Layer）
 

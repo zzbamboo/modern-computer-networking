@@ -9,6 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRY = re.compile(r'((?:  )*)- \[([^\]]+)\]\((docs/[a-z0-9/-]+(?:/README)?\.md)\)')
+SECTION = re.compile(r'((?:  )*)- \*\*([^*<>]+)\*\*')
 
 
 def main():
@@ -21,6 +22,14 @@ def main():
 
     for line_no, line in enumerate(lines, 1):
         if not line.strip() or line.startswith('# '):
+            continue
+        # 分类与章节同级，只分隔目录，不占编号，也不能充当父目录。
+        section = SECTION.fullmatch(line.rstrip())
+        if section:
+            depth = len(section[1]) // 2
+            if not section[2].strip() or not 0 < depth < len(parents):
+                errors.append(f'SUMMARY.md:{line_no} 请检查分类名称和缩进')
+            del parents[depth + 1:]
             continue
         match = ENTRY.fullmatch(line.rstrip())
         if not match:

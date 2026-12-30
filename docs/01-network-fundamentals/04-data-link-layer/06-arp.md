@@ -4,7 +4,7 @@
 
 ## 封装与报文格式
 
-[Ethernet II](01-ieee-802-3-ethernet.md#length-type-与-ethernet-ii) 的 EtherType `0x0806` 表示帧头之后直接跟着 ARP 报文。以太网上用于解析 IPv4 地址的 ARP 报文占 28 字节。无 VLAN 标签的基本帧需要在其后加 18 字节填充，使数据与填充补足 46 字节。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) · [IEEE 802 编号表](https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml)
+[Ethernet II](03-ieee-802-3-ethernet.md#length-type-与-ethernet-ii) 的 EtherType `0x0806` 表示帧头之后直接跟着 ARP 报文。以太网上用于解析 IPv4 地址的 ARP 报文占 28 字节。无 VLAN 标签的基本帧需要在其后加 18 字节填充，使数据与填充补足 46 字节。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) · [IEEE 802 编号表](https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml)
 
 ```text
 +---------+---------+------------+------------+---------+-------+
@@ -47,7 +47,7 @@ ARP 的前 8 字节长度固定。后面 4 个地址字段的位置由 `HLEN` �
 
 ## 请求与应答
 
-沿用以太网一节的示例。A 的地址是 `192.0.2.10/24` 和 `02:00:00:00:00:0a`，B 的地址是 `192.0.2.20/24` 和 `02:00:00:00:00:0b`，两者位于同一个 VLAN。A 要向 B 发送 IPv4 数据报，路由选出的下一跳就是 B。假设 A 尚无 B 的邻居缓存条目，A 广播请求，B 收到后发现 `TPA` 是自己的 IPv4 地址，于是向 A 单播应答。两份报文的 `HTYPE`、`PTYPE`、`HLEN` 和 `PLEN` 相同。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html)
+沿用[以太网的寻址示例](03-ieee-802-3-ethernet.md#目的-mac-地址如何确定)。A 的地址是 `192.0.2.10/24` 和 `02:00:00:00:00:0a`，B 的地址是 `192.0.2.20/24` 和 `02:00:00:00:00:0b`，两者位于同一个 VLAN。A 要向 B 发送 IPv4 数据报，路由选出的下一跳就是 B。假设 A 尚无 B 的邻居缓存条目，A 广播请求，B 收到后发现 `TPA` 是自己的 IPv4 地址，于是向 A 单播应答。两份报文的 `HTYPE`、`PTYPE`、`HLEN` 和 `PLEN` 相同。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html)
 
 | 字段 | A 发出的请求 | B 发出的应答 |
 | --- | --- | --- |
