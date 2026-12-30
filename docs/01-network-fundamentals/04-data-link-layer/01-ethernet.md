@@ -22,21 +22,14 @@
 - **数据与填充（`Data + Padding`）** 携带 MAC 客户数据，例如 IP 数据报。无标签基本帧的数据不足 46 字节时，发送端添加填充，补足到 46 字节。
 - **帧校验序列（`FCS`）** 保存从目的 MAC 到数据与填充末尾计算出的 CRC-32 校验值。接收端用它检测传输差错，通常会丢弃校验失败的帧。[IEEE 802.3 第 3 条](https://standards.ieee.org/ieee/802/10422/)
 
-帧头占 14 字节，FCS 占 4 字节，因此无标签基本帧的长度是 64–1518 字节。常见以太网接口的 IP MTU 为 1500 字节，对应最大 IP 数据报长度，计入 IP 首部。如果 IPv4 数据报只有 33 字节，以太网会填充 13 字节，使数据和填充达到 46 字节。最终 MAC 帧长为 `14 + 33 + 13 + 4 = 64` 字节，IPv4 总长度仍是 33 字节。[RFC 894](https://www.rfc-editor.org/rfc/rfc894.html)
+帧头占 14 字节，FCS 占 4 字节，因此无标签基本帧的长度是 64–1518 字节。采用 Ethernet II 封装时，常见的 IP MTU 为 1500 字节，对应最大 IP 数据报长度，计入 IP 首部。如果 IPv4 数据报只有 33 字节，以太网会填充 13 字节，使数据和填充达到 46 字节。最终 MAC 帧长为 `14 + 33 + 13 + 4 = 64` 字节，IPv4 总长度仍是 33 字节。[RFC 894](https://www.rfc-editor.org/rfc/rfc894.html)
 
 ### Length/Type 与 Ethernet II
 
 Length 和 Type 共用帧首偏移 `12` 处的两个字节。**发送端按所用的封装格式填写这个字段。**
 
 - **用 Type。** 采用 Ethernet II 封装时，发送端在这里填写 EtherType，接收端据此识别紧随其后的协议或标签。例如，`0x0800` 表示接下来是 IPv4 首部。[RFC 1122 第 2.3.3 节](https://www.rfc-editor.org/rfc/rfc1122.html#section-2.3.3) · [RFC 9542](https://www.rfc-editor.org/rfc/rfc9542.html)
-- **用 Length。** 按 IEEE 802.2 LLC 封装发送时，例如标准 STP 的 BPDU，发送端在这里填写 LLC 首部和其承载数据的总字节数，填充另计。接收端根据 LLC 首部识别上层协议。使用 SNAP 扩展时，SNAP 首部也计入长度，协议标识由 SNAP 携带。[IEEE 802.1 工作组的封装示例](https://www.ieee802.org/1/files/public/docs2013/bz-nfinn-LLC-tag-stacking-0813-v02.pdf#page=6) · [RFC 1042](https://www.rfc-editor.org/rfc/rfc1042.html)
-
-同一个 100 字节的 IPv4 数据报可以用两种格式封装。Ethernet II 在偏移 `12` 处放 `08 00`。RFC 1042 的 LLC/SNAP 封装在同一位置放 `00 6c`，即 8 字节首部加 100 字节 IPv4 数据报，IPv4 的 `08 00` 放在 SNAP 首部末尾。下图省略 FCS。[RFC 894](https://www.rfc-editor.org/rfc/rfc894.html) · [RFC 1042](https://www.rfc-editor.org/rfc/rfc1042.html)
-
-```
-Ethernet II  [Dst MAC][Src MAC][08 00][IPv4 datagram (100 B)]
-LLC/SNAP     [Dst MAC][Src MAC][00 6c][aa aa 03 00 00 00 08 00][IPv4 datagram (100 B)]
-```
+- **用 Length。** 采用 IEEE 802.2 LLC 封装时，发送端在这里填写 LLC 首部和所承载数据的总字节数。接收端从 LLC 首部开始识别协议。若 LLC 携带 SNAP 扩展，SNAP 首部也计入长度。[IEEE 802.1 工作组的封装示例](https://www.ieee802.org/1/files/public/docs2013/bz-nfinn-LLC-tag-stacking-0813-v02.pdf#page=6)
 
 **接收端按大端序读出这两个字节，再按数值判断其含义。**[IEEE 802.3 第 3.2.6 节](https://standards.ieee.org/ieee/802/10422/) · [IEEE EtherType 指南](https://standards.ieee.org/wp-content/uploads/import/documents/tutorials/ethertype.pdf)
 
@@ -72,6 +65,41 @@ LLC/SNAP     [Dst MAC][Src MAC][00 6c][aa aa 03 00 00 00 08 00][IPv4 datagram (1
 | `0x8915` | [RoCE v1](https://docs.nvidia.com/doca/sdk/rdma-over-converged-ethernet.pdf#page=4) | 在以太网上承载远程直接内存访问（RDMA）报文。 |
 
 **EtherType 只标识紧随其后的内容。** 例如，以太网直接承载 IPv4 时，无论里面是 TCP 还是 UDP，Type 都是 `0x0800`。接收端再读 IPv4 首部的 `Protocol` 字段，`6` 表示 TCP，`17` 表示 UDP。[IANA 协议号表](https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml)
+
+### IEEE 802.2 LLC 与 SNAP
+
+逻辑链路控制（Logical Link Control，LLC）通过服务访问点（SAP）区分上层协议。子网访问协议（Subnetwork Access Protocol，SNAP）是 LLC 的可选扩展。下图从无标签帧的 `Length` 字段开始，展示一个 100 字节的 IPv4 数据报如何封装。[RFC 1042](https://www.rfc-editor.org/rfc/rfc1042.html) · [RFC 9542 第 3 节](https://www.rfc-editor.org/rfc/rfc9542.html#section-3)
+
+```text
+         |<----- LLC (3 B) ----->|<--- SNAP (5 B) -->|
+12       14     15     16        17         20       22
++--------+------+------+---------+----------+--------+---------------+
+| Length | DSAP | SSAP | Control |   OUI    |  PID   | IPv4 datagram |
+| 00 6c  |  aa  |  aa  |   03    | 00 00 00 | 08 00  |     100 B     |
++--------+------+------+---------+----------+--------+---------------+
+```
+
+- **DSAP 和 SSAP** 各占 1 字节，分别标识目的和源服务访问点。
+- **Control** 占 1 或 2 字节，指明 LLC 帧的种类。图中的 `0x03` 占 1 字节，表示无编号信息帧（UI）。[LLC 帧格式](https://www.cisco.com/c/en/us/support/docs/ibm-technologies/logical-link-control-llc/12247-45.html)
+- **OUI 和 PID** 分别是 3 字节的组织唯一标识符和 2 字节的协议标识符。两者共同标识所承载的协议。OUI 为 `00 00 00` 时，PID 就是 [EtherType](#ethernet-ii-的-ethertype-速查表)。
+
+同一份 IPv4 数据报用 Ethernet II 封装时，偏移 `12` 处直接写入 `08 00`。图中该位置的 `00 6c` 表示长度 `3 + 5 + 100 = 108` 字节，标识 IPv4 的 `08 00` 位于 SNAP 首部末尾。[RFC 894](https://www.rfc-editor.org/rfc/rfc894.html) · [RFC 1042](https://www.rfc-editor.org/rfc/rfc1042.html)
+
+### LLC/SNAP 协议速查表
+
+先看 `Length` 后的 3 个字节。**若为 `aa aa 03`，再读 5 字节的 SNAP 首部。** 表中各值均为十六进制，“—”表示没有该字段。[IEEE 802.1 工作组的 LLC 地址说明](https://www.ieee802.org/1/files/public/docs2020/maint-seaman-protocol-ids-in-std-802-0520-v01.pdf#page=7) · [Cisco 控制协议编号表](https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/24330-185.html)
+
+| LLC 首部 | SNAP OUI | SNAP PID | 后续内容 |
+| --- | --- | --- | --- |
+| `42 42 03` | — | — | [STP、RSTP 或 MSTP 的 BPDU](08-stp.md#bpdu-的以太网封装)。 |
+| `fe fe 03` | — | — | ISO 网络层协议，下一字节为 [`0x83`](https://www.rfc-editor.org/rfc/rfc7356.html#section-3.1) 时为 [IS-IS](../05-network-layer/08-is-is.md)。 |
+| `aa aa 03` | `00 00 00` | `08 00` | [IPv4](../05-network-layer/01-ipv4.md) 数据报。 |
+| `aa aa 03` | `00 00 00` | `08 06` | [ARP](03-arp.md) 请求或应答。 |
+| `aa aa 03` | `00 00 00` | `86 dd` | [IPv6](../05-network-layer/02-ipv6.md) 数据报。 |
+| `aa aa 03` | `00 00 0c` | `01 0b` | Cisco PVST+ 或 Rapid PVST+ 按 VLAN 发送的 BPDU。 |
+| `aa aa 03` | `00 00 0c` | `20 00` | Cisco CDP 邻居发现报文。 |
+| `aa aa 03` | `00 00 0c` | `20 03` | Cisco VTP 报文，用于分发 VLAN 配置信息。 |
+| `aa aa 03` | `00 00 0c` | `20 04` | Cisco DTP 报文，用于协商中继链路（Trunk）。 |
 
 ### 带 VLAN 标签时如何找到内层协议
 
