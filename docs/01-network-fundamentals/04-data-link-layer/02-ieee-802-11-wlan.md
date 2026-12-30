@@ -1,6 +1,6 @@
-# IEEE 802.11 MAC：无线局域网介质访问控制
+# IEEE 802.11 WLAN：无线局域网
 
-IEEE 802.11 MAC 规定无线局域网如何组织和寻址帧、如何共享信道，以及如何确认和重传帧。数据帧的地址字段既能标识无线一跳的收发双方，也能标识数据在二层网络中的源和目的。[IEEE Std 802.11-2024](https://standards.ieee.org/ieee/802.11/10548/)
+IEEE 802.11 定义了无线局域网（Wireless Local Area Network，WLAN）的介质访问控制（MAC）和[物理层（PHY）](../03-physical-layer.md)规范。MAC 子层规定站点如何组织和寻址帧、共享信道、确认和重传帧。数据帧的地址字段既能标识无线一跳的收发双方，也能标识数据在二层网络中的源和目的。[IEEE Std 802.11-2024](https://standards.ieee.org/ieee/802.11/10548/)
 
 ## 802.11 MAC 帧的格式
 
@@ -97,14 +97,16 @@ STA (S)  )))  802.11  (((  AP (B) --- Ethernet LAN --- Gateway (G)
 
 ### 一个 IPv4 数据报如何经过 AP
 
-假设笔记本要发往远端 IP，路由选中的下一跳是网关，且笔记本已通过 ARP 得到 `G`。笔记本把数据的二层目的地址 `G` 放进 `Addr 3`，把当前无线接收方 `B` 放进 `Addr 1`。在这个普通 IPv4 封装中，帧体里的 LLC/SNAP 首部共 8 字节，`aa aa 03` 是 LLC 首部，`00 00 00` 是 SNAP 的组织标识符，`08 00` 标识 IPv4。AP 取出数据，使用 `G` 和 `S` 构造 Ethernet II 帧，把 `08 00` 写入以太网首部的 EtherType 字段。数据报在 AP 的这次二层转发中保持原样。[ARP](03-arp.md) · [RFC 1042](https://www.rfc-editor.org/rfc/rfc1042.html) · [RFC 894](https://www.rfc-editor.org/rfc/rfc894.html)
+假设笔记本要向远端 IP 地址发送数据报，路由选中的下一跳是网关，且笔记本已通过 [ARP](04-arp.md) 得到 `G`。笔记本把数据的二层目的地址 `G` 放进 `Addr 3`，把当前无线接收方 `B` 放进 `Addr 1`。
+
+在这个例子中，无线帧体里的 [LLC/SNAP 首部](03-ieee-802-2-llc.md#snap-首部格式)共 8 字节，最后两个字节 `08 00` 标识 IPv4。AP 取出 IPv4 数据报，用 `G` 和 `S` 构造 Ethernet II 帧，把 `08 00` 写入以太网首部的 EtherType 字段。数据报在 AP 的这次二层转发中保持原样。[RFC 1042](https://www.rfc-editor.org/rfc/rfc1042.html) · [RFC 894](https://www.rfc-editor.org/rfc/rfc894.html)
 
 ```
 STA -> AP       [A1=B][A2=S][A3=G][aa aa 03 00 00 00 08 00][IPv4]
 AP  -> Gateway  [DA=G][SA=S][08 00][IPv4]
 ```
 
-图中只列出与转发相关的字段，802.11 帧体按明文布局表示。返回方向上，AP 从有线侧收到网关发出的以太网帧，再以 `From DS=1`、`To DS=0` 发给笔记本。此时 `Addr 1=S`，表示无线接收方和二层目的地址，`Addr 2=B`，表示无线发送方，`Addr 3=G`，保留原来的二层源地址。[IEEE Std 802.11-2024](https://standards.ieee.org/ieee/802.11/10548/) · [Ethernet II 封装](01-ethernet.md#length-type-与-ethernet-ii)
+图中只列出与转发相关的字段，802.11 帧体按明文布局表示。返回方向上，AP 从有线侧收到网关发出的以太网帧，再以 `From DS=1`、`To DS=0` 发给笔记本。此时 `Addr 1=S`，表示无线接收方和二层目的地址，`Addr 2=B`，表示无线发送方，`Addr 3=G`，保留原来的二层源地址。[IEEE Std 802.11-2024](https://standards.ieee.org/ieee/802.11/10548/) · [Ethernet II 封装](01-ieee-802-3-ethernet.md#length-type-与-ethernet-ii)
 
 ## 站点如何共享无线信道
 
@@ -122,7 +124,7 @@ time ------------------------------------------------------------>
 2. **确认。** AP 正确收到这帧后，等一个 SIFS（短帧间间隔）就回送 ACK。SIFS 比 DIFS 短，ACK 可以先于其他站点的新一轮竞争发出。这里的 ACK 只确认笔记本到 AP 的无线一跳。
 3. **超时与重传。** 两个站点可能同时退避到零，发送的帧也可能受干扰。发送方等不到 ACK 时，可以在重试上限内增大竞争窗口，再退避并重传。如果丢失的是 ACK，接收方仍可根据序列号等信息识别重传副本。[IEEE Std 802.11-2024](https://standards.ieee.org/ieee/802.11/10548/) · [RFC 8325 第 6.1 节](https://www.rfc-editor.org/rfc/rfc8325.html#section-6.1)
 
-无线接收地址为组地址的普通广播和组播帧通常没有逐帧 ACK。比较同一个 ARP 广播在两个方向上的地址即可看出这一点。STA 向 AP 发送时，`DA` 是广播地址，`RA` 仍是 AP 的单播地址，AP 可以回 ACK。AP 向无线侧广播时，`RA` 才是广播地址。[IEEE Std 802.11-2024](https://standards.ieee.org/ieee/802.11/10548/) · [ARP](03-arp.md)
+无线接收地址为组地址的普通广播和组播帧通常没有逐帧 ACK。比较同一个 ARP 广播在两个方向上的地址即可看出这一点。STA 向 AP 发送时，`DA` 是广播地址，`RA` 仍是 AP 的单播地址，AP 可以回 ACK。AP 向无线侧广播时，`RA` 才是广播地址。[IEEE Std 802.11-2024](https://standards.ieee.org/ieee/802.11/10548/) · [ARP](04-arp.md)
 
 ### 隐藏节点与 RTS/CTS
 
@@ -138,4 +140,4 @@ time ------------------------------------------------------------>
 
 终端先扫描发现 BSS。被动扫描接收 AP 定期发出的 Beacon，主动扫描发送 Probe Request 并等待 Probe Response。选定 BSS 后，终端与 AP 交换 Authentication 帧，再发送 Association Request。关联请求携带终端能力，AP 接受时在 Association Response 中返回 AID，用于在该 BSS 内标识这个关联。[Cisco 的 802.11 管理帧说明](https://www.cisco.com/c/en/us/support/docs/wireless-mobility/80211/200527-Fundamentals-of-802-11-Wireless-Sniffing.html)
 
-802.11 认证、关联和数据保护各有自己的步骤。首次接入 WPA2-Personal 网络时，终端通常先完成 Open System 认证与关联，随后通过基于预共享密钥的四次握手建立数据保护所需的密钥。WPA3-Personal 则在关联前完成 SAE 认证，关联后仍进行四次握手。采用企业模式时，关联后可以通过 802.1X 和 EAP 完成接入认证，再建立数据保护所需的密钥。[Cisco 的 WPA3 认证流程](https://www.ciscopress.com/articles/article.asp?p=3145772&seqNum=2) · [RFC 3748](https://www.rfc-editor.org/rfc/rfc3748.html) · [IEEE 802.1X](11-ieee-802-1x.md)
+802.11 认证、关联和数据保护各有自己的步骤。首次接入 WPA2-Personal 网络时，终端通常先完成 Open System 认证与关联，随后通过基于预共享密钥的四次握手建立数据保护所需的密钥。WPA3-Personal 则在关联前完成 SAE 认证，关联后仍进行四次握手。采用企业模式时，关联后可以通过 802.1X 和 EAP 完成接入认证，再建立数据保护所需的密钥。[Cisco 的 WPA3 认证流程](https://www.ciscopress.com/articles/article.asp?p=3145772&seqNum=2) · [RFC 3748](https://www.rfc-editor.org/rfc/rfc3748.html) · [IEEE 802.1X](12-ieee-802-1x.md)

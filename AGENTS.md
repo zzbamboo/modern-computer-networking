@@ -11,3 +11,4 @@
 - 该项目的阅读者默认有计算机、计算机网络基础。
 - docs/01-network-fundamentals/ 下的04～07这种协议的不要引用`hell`示例。先讲协议格式和内容，协议字段都要全描述清楚。并在讲协议时优先使用ASCII 协议报文格式图，并给出RFC网页地址。
 - docs/ 01-network-fundamentals 02-linux-networking 03-advanced-networking 的内容中都不需要写linux实验，实验最后统一放在04-network-labs中。
+- 文件名称修改可以用`git mv`命令。 

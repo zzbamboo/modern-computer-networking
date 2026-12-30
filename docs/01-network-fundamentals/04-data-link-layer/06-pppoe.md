@@ -1,12 +1,12 @@
 # PPPoE：以太网上的点对点协议
 
-[PPP](04-ppp.md) 链路只有两个端点，以太网上却可能有多台设备提供宽带接入服务。家用路由器发起 PPPoE（Point-to-Point Protocol over Ethernet）拨号时，第一帧该发给谁？
+[PPP](05-ppp.md) 链路只有两个端点，以太网上却可能有多台设备提供宽带接入服务。家用路由器发起 PPPoE（Point-to-Point Protocol over Ethernet）拨号时，第一帧该发给谁？
 
 路由器先广播一份请求，开始**发现阶段（Discovery）**。它从应答中选定一台接入集中器（Access Concentrator，AC），取得对端的 MAC 地址和会话 ID。进入**会话阶段（PPP Session）** 后，双方就能在以太网上用单播帧传送 PPP 报文。[RFC 2516 第 3 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-3)
 
 ## 以太网封装与 PPPoE 首部
 
-PPPoE 在 L2 数据链路层（Data Link Layer）直接使用 [Ethernet II](01-ethernet.md#length-type-与-ethernet-ii) 封装。下图以无 VLAN 标签的帧为例。以太网首部中的目的 MAC 指定接收方，源 MAC 标识发送方，EtherType 决定接收端如何解释 PPPoE 首部之后的内容。[RFC 2516 第 4 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-4)
+PPPoE 在 L2 数据链路层（Data Link Layer）直接使用 [Ethernet II](01-ieee-802-3-ethernet.md#length-type-与-ethernet-ii) 封装。下图以无 VLAN 标签的帧为例。以太网首部中的目的 MAC 指定接收方，源 MAC 标识发送方，EtherType 决定接收端如何解释 PPPoE 首部之后的内容。[RFC 2516 第 4 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-4)
 
 ```text
 +---------+---------+-----------+----------+---------+---------+-------+
@@ -79,7 +79,7 @@ PPPoE 在 L2 数据链路层（Data Link Layer）直接使用 [Ethernet II](01-e
 
 ## 从广播发现到单播确认
 
-假设家用路由器 A 充当 PPPoE 主机（Host），它的外网接口与两台 AC 位于同一广播域。A 广播一份 PADI，两台 AC 都能提供服务，于是 A 收到两份单播的 PADO。A 根据 AC 名称或服务列表选中 B 发来的那一份，把**这份 PADO 的源 MAC 用作 PADR 的目的 MAC**。A 无需预先知道 B 的 IP 地址，也无需用 [ARP](03-arp.md) 查询 B 的 MAC 地址。[RFC 2516 第 5.1–5.4 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-5.1)
+假设家用路由器 A 充当 PPPoE 主机（Host），它的外网接口与两台 AC 位于同一广播域。A 广播一份 PADI，两台 AC 都能提供服务，于是 A 收到两份单播的 PADO。A 根据 AC 名称或服务列表选中 B 发来的那一份，把**这份 PADO 的源 MAC 用作 PADR 的目的 MAC**。A 无需预先知道 B 的 IP 地址，也无需用 [ARP](04-arp.md) 查询 B 的 MAC 地址。[RFC 2516 第 5.1–5.4 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-5.1)
 
 | 报文 | `CODE` | `SESSION_ID` | 发送方向与标签要求 |
 | --- | --- | --- | --- |
@@ -117,7 +117,7 @@ A 在 PADR 中明确选择 `net`，并把 `a1 b2 c3 d4` 原样带回。B 在 PAD
 
 ## 会话阶段如何承载 PPP
 
-从第一份 PPP 报文起，A 和 B 之间的会话帧都采用单播，EtherType 改为 `0x8864`，PPPoE 的 `CODE` 固定为 `0x00`，`SESSION_ID` 保持 `0x002a`。以太网提供帧边界和帧校验，因此这里省去了[串行链路上的类 HDLC 帧](04-ppp.md#串行链路上的类-hdlc-帧)中的标志、地址、控制字段和 PPP 自己的 FCS。[RFC 2516 第 6 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-6)
+从第一份 PPP 报文起，A 和 B 之间的会话帧都采用单播，EtherType 改为 `0x8864`，PPPoE 的 `CODE` 固定为 `0x00`，`SESSION_ID` 保持 `0x002a`。以太网提供帧边界和帧校验，因此这里省去了[串行链路上的类 HDLC 帧](05-ppp.md#串行链路上的类-hdlc-帧)中的标志、地址、控制字段和 PPP 自己的 FCS。[RFC 2516 第 6 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-6)
 
 ### 从 LCP 协商到 IP 传输
 
@@ -132,11 +132,11 @@ EtherType  PPPoE header       PPP     LCP header    MRU option
 - `c0 21` 是 PPP 的 `Protocol`，表示接下来的内容交给 LCP。扣除这 2 字节后，剩下 8 字节。
 - `01 17 00 08` 中的 `01` 是 LCP 的 `Code`，表示配置请求，标识符为 `0x17`，报文总长为 8 字节。选项 `01 04 05 d4` 的类型是 MRU，长度为 4，值为 `0x05d4`（1492）。若 B 确认该选项，它限制的是 **B 发往 A** 的方向。
 
-这份报文连同 PPPoE 首部只占 `6 + 10 = 16` 字节。无标签以太网帧还要补 30 字节，才能将数据与填充补到 46 字节。接收端根据 PPPoE 的 `LENGTH` 只取出 10 字节交给 PPP。[以太网帧的格式](01-ethernet.md#以太网帧的格式)
+这份报文连同 PPPoE 首部只占 `6 + 10 = 16` 字节。无标签以太网帧还要补 30 字节，才能将数据与填充补到 46 字节。接收端根据 PPPoE 的 `LENGTH` 只取出 10 字节交给 PPP。[以太网帧的格式](01-ieee-802-3-ethernet.md#以太网帧的格式)
 
-PPPoE 对 [LCP 配置选项](04-ppp.md#链路参数与协商方向)有专门的约束。RFC 2516 推荐使用 Magic-Number，不推荐使用协议字段压缩（PFC）。双方不得请求替代帧校验方式（FCS-Alternatives）、地址和控制字段压缩（ACFC）或异步控制字符映射（ACCM），收到这些选项时必须拒绝。[RFC 2516 第 7 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-7)
+PPPoE 对 [LCP 配置选项](05-ppp.md#链路参数与协商方向)有专门的约束。RFC 2516 推荐使用 Magic-Number，不推荐使用协议字段压缩（PFC）。双方不得请求替代帧校验方式（FCS-Alternatives）、地址和控制字段压缩（ACFC）或异步控制字符映射（ACCM），收到这些选项时必须拒绝。[RFC 2516 第 7 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-7)
 
-LCP 打开后，双方按协商结果决定是否执行 PAP 或 CHAP 等认证。认证成功或无需认证时，双方分别用 IPCP 和 IPv6CP 配置 IPv4 和 IPv6。只有对应的网络控制协议进入 `Opened` 状态，才能传送该协议的数据报。下图对比同一条会话中几种报文的开头。[PPP 的链路建立过程](04-ppp.md#lcp-如何建立链路) · [RFC 1661 第 3 节](https://www.rfc-editor.org/rfc/rfc1661.html#section-3)
+LCP 打开后，双方按协商结果决定是否执行 PAP 或 CHAP 等认证。认证成功或无需认证时，双方分别用 IPCP 和 IPv6CP 配置 IPv4 和 IPv6。只有对应的网络控制协议进入 `Opened` 状态，才能传送该协议的数据报。下图对比同一条会话中几种报文的开头。[PPP 的链路建立过程](05-ppp.md#lcp-如何建立链路) · [RFC 1661 第 3 节](https://www.rfc-editor.org/rfc/rfc1661.html#section-3)
 
 ```text
            EtherType  PPPoE header       Protocol   Information
@@ -187,7 +187,7 @@ TAG_TYPE   TAG_LENGTH   TAG_VALUE
 
 ## 会话的检测与终止
 
-如果 A 突然断电，B 可能仍保留会话。RFC 2516 建议 AC 在 LCP 打开期间不时发送 Echo-Request，根据 Echo-Reply 判断对端是否仍在响应。正常关闭时，双方应优先用 LCP 的 Terminate-Request 和 Terminate-Ack 结束 PPP 链路。LCP 终止后，双方必须停止使用该 PPPoE 会话。[RFC 2516 第 7 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-7) · [PPP 链路检测与关闭](04-ppp.md#链路检测与关闭)
+如果 A 突然断电，B 可能仍保留会话。RFC 2516 建议 AC 在 LCP 打开期间不时发送 Echo-Request，根据 Echo-Reply 判断对端是否仍在响应。正常关闭时，双方应优先用 LCP 的 Terminate-Request 和 Terminate-Ack 结束 PPP 链路。LCP 终止后，双方必须停止使用该 PPPoE 会话。[RFC 2516 第 7 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-7) · [PPP 链路检测与关闭](05-ppp.md#链路检测与关闭)
 
 当无法通过 PPP 正常关闭链路时，任一端都可以向对端单播 PADT（Terminate，终止）来结束已建立的会话。PADT 使用发现报文的 EtherType `0x8863`，`CODE` 为 `0xa7`，`SESSION_ID` 指定要终止的会话。它没有必需的标签。下图对比同一会话中的两种终止报文。[RFC 2516 第 5.5 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-5.5)
 

@@ -4,7 +4,7 @@ VLAN（Virtual Local Area Network，虚拟局域网）把一个交换网络划�
 
 ## 802.1Q 帧格式
 
-下图展示带一个客户 VLAN 标签（Customer VLAN Tag，C-Tag）的以太网帧。标签占 4 字节，插在源 MAC 和原来的 [Length/Type](01-ethernet.md#length-type-与-ethernet-ii) 之间。图上方是从目的 MAC 开始计算的字节偏移，`N` 是数据与填充的总字节数。[RFC 9542 第 3 节](https://www.rfc-editor.org/rfc/rfc9542.html#section-3) · [IEEE 802.1Q 标签格式](https://www.ieee802.org/1/files/public/docs2020/dk-fedyk-dot1aedk-vlan-discussion-0320-v01.pdf#page=6)
+下图展示带一个客户 VLAN 标签（Customer VLAN Tag，C-Tag）的以太网帧。标签占 4 字节，插在源 MAC 和原来的 [Length/Type](01-ieee-802-3-ethernet.md#length-type-与-ethernet-ii) 之间。图上方是从目的 MAC 开始计算的字节偏移，`N` 是数据与填充的总字节数。[RFC 9542 第 3 节](https://www.rfc-editor.org/rfc/rfc9542.html#section-3) · [IEEE 802.1Q 标签格式](https://www.ieee802.org/1/files/public/docs2020/dk-fedyk-dot1aedk-vlan-discussion-0320-v01.pdf#page=6)
 
 ```text
 0         6         12     14     16            18               18+N
@@ -15,7 +15,7 @@ VLAN（Virtual Local Area Network，虚拟局域网）把一个交换网络划�
                     |<-- C-Tag -->|
 ```
 
-目的 MAC 和源 MAC 仍分别标识帧的接收方和发送方。接收端在偏移 `12` 处读到 `81 00`，就按 C-Tag 解析接下来的两个字节，再从偏移 `16` 处读取原来的长度或类型。例如，该处的 `08 06` 表示从偏移 `18` 开始的是 [ARP](03-arp.md) 报文，`08 00` 则表示 IPv4 数据报。[IEEE 802 编号表](https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml)
+目的 MAC 和源 MAC 仍分别标识帧的接收方和发送方。接收端在偏移 `12` 处读到 `81 00`，就按 C-Tag 解析接下来的两个字节，再从偏移 `16` 处读取原来的长度或类型。例如，该处的 `08 06` 表示从偏移 `18` 开始的是 [ARP](04-arp.md) 报文，`08 00` 则表示 IPv4 数据报。[IEEE 802 编号表](https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml)
 
 ### 标签的字段
 
@@ -81,7 +81,7 @@ TPID  |            TCI             | EtherType   # 字段名
 
 ### MAC 地址学习与出站标记
 
-以独立 VLAN 学习（Independent VLAN Learning，IVL）为例，交换机按 VLAN 分别学习 MAC 地址。收到允许转发的帧时，交换机把 `(VID, 源 MAC) → 入站端口` 记入转发表（FDB），转发单播时用 `(VID, 目的 MAC)` 查表。即使已在 VLAN 100 学到某个 MAC，该地址在 VLAN 200 中仍可能是未知单播地址。[以太网的转发过程](01-ethernet.md#交换机如何转发帧) · [RFC 4363 第 5 节](https://www.rfc-editor.org/rfc/rfc4363.html#section-5)
+以独立 VLAN 学习（Independent VLAN Learning，IVL）为例，交换机按 VLAN 分别学习 MAC 地址。收到允许转发的帧时，交换机把 `(VID, 源 MAC) → 入站端口` 记入转发表（FDB），转发单播时用 `(VID, 目的 MAC)` 查表。即使已在 VLAN 100 学到某个 MAC，该地址在 VLAN 200 中仍可能是未知单播地址。[以太网的转发过程](01-ieee-802-3-ethernet.md#交换机如何转发帧) · [RFC 4363 第 5 节](https://www.rfc-editor.org/rfc/rfc4363.html#section-5)
 
 交换机只能从该 VLAN 中允许转发的端口发出帧。已知单播按查表结果选择端口，广播和未知单播通常向除入站端口外的其他可转发端口泛洪。
 
@@ -100,7 +100,7 @@ TPID  |            TCI             | EtherType   # 字段名
 
 ## 一份 ARP 请求经过两台交换机
 
-沿用 [ARP 一节](03-arp.md#请求与应答)的主机 A 和 B。两台主机分别接在交换机 S1 和 S2 上，都属于 VLAN 100。主机 C 和 A 接在同一台交换机 S1 上，但 C 属于 VLAN 200。
+沿用 [ARP 一节](04-arp.md#请求与应答)的主机 A 和 B。两台主机分别接在交换机 S1 和 S2 上，都属于 VLAN 100。主机 C 和 A 接在同一台交换机 S1 上，但 C 属于 VLAN 200。
 
 ```text
 +------------------+                         +------------------+

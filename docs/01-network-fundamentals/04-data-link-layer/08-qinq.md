@@ -1,6 +1,6 @@
 # QinQ：双层 VLAN 标签技术
 
-两家客户都用 VLAN 100 连接各自的两个站点。帧经过同一条运营商链路时，单看 VLAN 100 就无法区分它们。QinQ（802.1Q-in-802.1Q）在客户的 [VLAN 标签](06-vlan.md)外再加一个服务 VLAN 标签，让两家客户可以保留各自的 VLAN 编号。IEEE 802.1ad 定义了这种运营商桥接（Provider Bridging）机制，后来并入 IEEE 802.1Q。[IEEE 802.1ad](https://www.ieee802.org/1/pages/802.1ad.html) · [IEEE 802.1Q-2022](https://1.ieee802.org/maintenance/p802-1q-rev/)
+两家客户都用 VLAN 100 连接各自的两个站点。帧经过同一条运营商链路时，单看 VLAN 100 就无法区分它们。QinQ（802.1Q-in-802.1Q）在客户的 [VLAN 标签](07-vlan.md)外再加一个服务 VLAN 标签，让两家客户可以保留各自的 VLAN 编号。IEEE 802.1ad 定义了这种运营商桥接（Provider Bridging）机制，后来并入 IEEE 802.1Q。[IEEE 802.1ad](https://www.ieee802.org/1/pages/802.1ad.html) · [IEEE 802.1Q-2022](https://1.ieee802.org/maintenance/p802-1q-rev/)
 
 ## 双层 VLAN 帧格式
 
@@ -14,7 +14,7 @@
 +---------+---------+-------+-------+-------------+----------------+-----+
 ```
 
-帧中只有一对 MAC 地址。`Dst MAC` 和 `Src MAC` 仍是客户帧的目的地址和源地址。原来的 [Length/Type](01-ethernet.md#length-type-与-ethernet-ii) 移到偏移 `20`，表示数据长度（不含填充）或后续协议的 EtherType。数据从偏移 `22` 开始，短帧在数据之后添加必要的填充。
+帧中只有一对 MAC 地址。`Dst MAC` 和 `Src MAC` 仍是客户帧的目的地址和源地址。原来的 [Length/Type](01-ieee-802-3-ethernet.md#length-type-与-ethernet-ii) 移到偏移 `20`，表示数据长度（不含填充）或后续协议的 EtherType。数据从偏移 `22` 开始，短帧在数据之后添加必要的填充。
 
 帧校验序列（FCS）覆盖从目的 MAC 到数据与填充末尾的所有字节，包括两层标签。插入、移除或改写标签后，发送端按出站帧重新计算 FCS。
 
@@ -43,11 +43,11 @@
 | `S-VID` | 12 位 | 外层 TCI 的低 12 位，标识运营商网络中的服务 VLAN（S-VLAN）。 |
 | `C-VID` | 12 位 | 内层 TCI 的低 12 位，标识客户网络中的客户 VLAN（C-VLAN）。 |
 
-两层 VID 各自用 `1`–`4094` 标识 VLAN。`0` 表示该层标签未指定 VLAN，`4095`（`0xfff`）保留。旧格式图中 C-Tag 的第 12 位标为 CFI，现行格式的两层标签都在这一位放 DEI。[VLAN 标签的字段](06-vlan.md#标签的字段) · [RFC 7780 第 7 节](https://www.rfc-editor.org/rfc/rfc7780.html#section-7)
+两层 VID 各自用 `1`–`4094` 标识 VLAN。`0` 表示该层标签未指定 VLAN，`4095`（`0xfff`）保留。旧格式图中 C-Tag 的第 12 位标为 CFI，现行格式的两层标签都在这一位放 DEI。[VLAN 标签的字段](07-vlan.md#标签的字段) · [RFC 7780 第 7 节](https://www.rfc-editor.org/rfc/rfc7780.html#section-7)
 
 ### 从报文字节读出两层标签
 
-沿用[以太网一节](01-ethernet.md#带-vlan-标签时如何找到内层协议)的 IPv4 帧。从偏移 `12` 开始，依次读出五个 16 位整数。
+沿用[以太网一节](01-ieee-802-3-ethernet.md#带-vlan-标签时如何找到内层协议)的 IPv4 帧。从偏移 `12` 开始，依次读出五个 16 位整数。
 
 ```text
               S-Tag         C-Tag
@@ -124,7 +124,7 @@ PE2 从 p3 收到这两帧后，把 S-VLAN 200 的帧从 p1 交给 CE2，把 S-V
 
 ## 一份 ARP 请求如何穿过运营商网络
 
-沿用上图的基本 QinQ 配置和[上一节](06-vlan.md#一份-arp-请求经过两台交换机)的主机地址。A（`192.0.2.10/24`）要查询 B（`192.0.2.20/24`）的 MAC 地址，发出 [ARP 请求](03-arp.md#请求与应答)。下表列出从源 MAC 之后到 ARP 报文之前的全部字节。
+沿用上图的基本 QinQ 配置和[上一节](07-vlan.md#一份-arp-请求经过两台交换机)的主机地址。A（`192.0.2.10/24`）要查询 B（`192.0.2.20/24`）的 MAC 地址，发出 [ARP 请求](04-arp.md#请求与应答)。下表列出从源 MAC 之后到 ARP 报文之前的全部字节。
 
 | 链路 | 源 MAC 之后的字节 | 接收端的处理 |
 | --- | --- | --- |
@@ -139,7 +139,7 @@ PE2 从 p3 收到这两帧后，把 S-VLAN 200 的帧从 p1 交给 CE2，把 S-V
 
 ### 应答如何找到回程端口
 
-假设各交换机都采用[独立 VLAN 学习](06-vlan.md#mac-地址学习与出站标记)（IVL）。请求经过时，CE 在 C-VLAN 100 中学习 A 的源 MAC，PE 和 P 在 S-VLAN 200 中学习同一个地址。B 应答时，帧的目的 MAC 就是 A 的地址，各台交换机可以直接用刚学到的条目转发。
+假设各交换机都采用[独立 VLAN 学习](07-vlan.md#mac-地址学习与出站标记)（IVL）。请求经过时，CE 在 C-VLAN 100 中学习 A 的源 MAC，PE 和 P 在 S-VLAN 200 中学习同一个地址。B 应答时，帧的目的 MAC 就是 A 的地址，各台交换机可以直接用刚学到的条目转发。
 
 | 交换机 | 查找 A 时使用的键 | 应答的出站端口 |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ PE2 从 p3 收到这两帧后，把 S-VLAN 200 的帧从 p1 交给 CE2，把 S-V
 
 1. CE2 在 C-VLAN 101 中学习新主机的位置，C-VLAN 100 中指向 A 的条目保持不变。
 2. PE2 从 p1 收到广播。由于两个 C-VLAN 都映射到 S-VLAN 200，PE2 把 `(200, A 的 MAC)` 的出站端口从 p3 更新为 p1。
-3. B 再向 A 发送单播帧时，CE2 仍把帧发给 PE2。PE2 从 p1 收到帧，查到的出站端口也是 p1，于是停止转发，A 就收不到这帧。[以太网的转发过程](01-ethernet.md#交换机如何转发帧) · [Cisco 对 QinQ 地址学习的说明](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/104x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-104x/m_configuring_q-in-q_vlan_tunnels_9x.pdf#page=8)
+3. B 再向 A 发送单播帧时，CE2 仍把帧发给 PE2。PE2 从 p1 收到帧，查到的出站端口也是 p1，于是停止转发，A 就收不到这帧。[以太网的转发过程](01-ieee-802-3-ethernet.md#交换机如何转发帧) · [Cisco 对 QinQ 地址学习的说明](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/104x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-104x/m_configuring_q-in-q_vlan_tunnels_9x.pdf#page=8)
 
 两层标签共有 `4094 × 4094` 种可用的 VID 组合，但这里的运营商交换机只按外层 VID 划分学习和泛洪范围。采用前面的选择性 QinQ，把 C-VLAN 101 单独映射到 S-VLAN 201，PE2 就可以在 S-VLAN 200 和 201 中分别学习这个 MAC 地址。
 

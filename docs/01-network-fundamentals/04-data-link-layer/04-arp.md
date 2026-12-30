@@ -4,7 +4,7 @@
 
 ## 封装与报文格式
 
-[Ethernet II](01-ethernet.md#length-type-与-ethernet-ii) 的 EtherType `0x0806` 表示帧头之后直接跟着 ARP 报文。以太网上用于解析 IPv4 地址的 ARP 报文占 28 字节。无 VLAN 标签的基本帧需要在其后加 18 字节填充，使数据与填充补足 46 字节。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) · [IEEE 802 编号表](https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml)
+[Ethernet II](01-ieee-802-3-ethernet.md#length-type-与-ethernet-ii) 的 EtherType `0x0806` 表示帧头之后直接跟着 ARP 报文。以太网上用于解析 IPv4 地址的 ARP 报文占 28 字节。无 VLAN 标签的基本帧需要在其后加 18 字节填充，使数据与填充补足 46 字节。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) · [IEEE 802 编号表](https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml)
 
 ```text
 +---------+---------+------------+------------+---------+-------+

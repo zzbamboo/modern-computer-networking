@@ -1,6 +1,6 @@
 # PPP：点对点协议
 
-PPP（Point-to-Point Protocol，点对点协议）在 L2 数据链路层（Data Link Layer）连接两个端点。路由选定一条 PPP 链路后，帧的接收方就确定了，发送端无需用 [ARP](03-arp.md) 查询下一跳的 MAC 地址。接收端仍需区分链路控制报文、IPv4 数据报和 IPv6 数据报，PPP 用 `Protocol` 字段标明载荷的协议。[RFC 1661 第 1 节](https://www.rfc-editor.org/rfc/rfc1661.html#section-1)
+PPP（Point-to-Point Protocol，点对点协议）在 L2 数据链路层（Data Link Layer）连接两个端点。路由选定一条 PPP 链路后，帧的接收方就确定了，发送端无需用 [ARP](04-arp.md) 查询下一跳的 MAC 地址。接收端仍需区分链路控制报文、IPv4 数据报和 IPv6 数据报，PPP 用 `Protocol` 字段标明载荷的协议。[RFC 1661 第 1 节](https://www.rfc-editor.org/rfc/rfc1661.html#section-1)
 
 ## PPP 封装格式
 
@@ -58,7 +58,7 @@ PPP（Point-to-Point Protocol，点对点协议）在 L2 数据链路层（Data 
 - **字节填充。** 异步链路和字节同步链路使用 `0x7d` 作为转义字节。发送端先追加 FCS，再扫描两个标志之间的所有字节。需要转义时，先发 `0x7d`，再发原字节与 `0x20` 异或的结果。因此 `7e` 变成 `7d 5e`，`7d` 变成 `7d 5d`。异步链路默认还会转义 `0x00` 到 `0x1f` 的控制字符。接收端按接收映射表滤掉未转义的指定控制字符，还原转义序列后再校验 FCS。[RFC 1662 第 4.2 节](https://www.rfc-editor.org/rfc/rfc1662.html#section-4.2) · [第 7.1 节](https://www.rfc-editor.org/rfc/rfc1662.html#section-7.1)
 - **比特填充。** 比特同步链路在两个标志之间每遇到连续 5 个 `1` 就插入一个 `0`，包括落在 FCS 中的连续 `1`。这样帧内就不会出现标志中的连续 6 个 `1`。接收端去掉插入的 `0` 后再校验 FCS。[RFC 1662 第 5.2 节](https://www.rfc-editor.org/rfc/rfc1662.html#section-5.2)
 
-[PPPoE](05-pppoe.md) 使用以太网承载 PPP。进入会话阶段后，PPPoE 首部之后直接从 PPP 的 `Protocol` 开始，帧边界和帧校验由以太网提供。[RFC 2516 第 6 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-6) · [第 7 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-7)
+[PPPoE](06-pppoe.md) 使用以太网承载 PPP。进入会话阶段后，PPPoE 首部之后直接从 PPP 的 `Protocol` 开始，帧边界和帧校验由以太网提供。[RFC 2516 第 6 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-6) · [第 7 节](https://www.rfc-editor.org/rfc/rfc2516.html#section-7)
 
 ## LCP 如何建立链路
 

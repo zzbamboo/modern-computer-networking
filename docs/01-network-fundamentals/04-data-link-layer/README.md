@@ -11,9 +11,9 @@ IEEE 802 为局域网和城域网制定标准，覆盖数据链路层与物理�
 
 ## 本章内容
 
-- **帧与介质访问。** 从以太网帧的地址、类型和校验字段入手，再看 Wi-Fi 如何组织帧以及多个站点如何共享无线信道。[Ethernet](01-ethernet.md) · [IEEE 802.11 MAC](02-ieee-802-11-mac.md)
-- **地址解析与点到点通信。** ARP 查询本地链路上 IPv4 下一跳的 MAC 地址。IETF 定义的 PPP 在点到点链路上封装上层报文，PPPoE 则在以太网上承载 PPP。[ARP](03-arp.md) · [PPP](04-ppp.md) · [PPPoE](05-pppoe.md)
-- **划分局域网。** VLAN 划分二层广播域，QinQ 在客户 VLAN 标签外再加一层标签，以区分不同客户的流量。[VLAN](06-vlan.md) · [QinQ](07-qinq.md)
-- **交换网络的运行。** STP 选择无环的转发拓扑，LACP 协商链路聚合，LLDP 通告设备与端口信息。[STP](08-stp.md) · [LACP](09-lacp.md) · [LLDP](10-lldp.md)
-- **接入控制与链路保护。** IEEE 802.1X 控制网络端口是否放行流量，MACsec 为以太网帧提供完整性保护和可选加密。[IEEE 802.1X](11-ieee-802-1x.md) · [MACsec](12-macsec.md)
-- **跨网络承载二层业务。** L2TP 可以通过隧道传送 PPP 会话。VXLAN 和 Geneve 可以通过 UDP/IP 承载以太网帧，用于构建虚拟二层网络。[L2TP](13-l2tp.md) · [VXLAN](14-vxlan.md) · [Geneve](15-geneve.md)
+- **帧与介质访问。** 从[以太网](01-ieee-802-3-ethernet.md)的地址、类型和校验字段入手，再看[无线局域网](02-ieee-802-11-wlan.md)如何组织帧、共享信道。最后对照两种帧，看看接收端如何通过 [IEEE 802.2 LLC](03-ieee-802-2-llc.md) 和可选的 SNAP 首部识别上层协议。
+- **地址解析与点到点通信。** ARP 查询本地链路上 IPv4 下一跳的 MAC 地址。IETF 定义的 PPP 在点到点链路上封装上层报文，PPPoE 则在以太网上承载 PPP。[ARP](04-arp.md) · [PPP](05-ppp.md) · [PPPoE](06-pppoe.md)
+- **划分局域网。** VLAN 划分二层广播域，QinQ 在客户 VLAN 标签外再加一层标签，以区分不同客户的流量。[VLAN](07-vlan.md) · [QinQ](08-qinq.md)
+- **交换网络的运行。** STP 选择无环的转发拓扑，LACP 协商链路聚合，LLDP 通告设备与端口信息。[STP](09-stp.md) · [LACP](10-lacp.md) · [LLDP](11-lldp.md)
+- **接入控制与链路保护。** IEEE 802.1X 控制网络端口是否放行流量，MACsec 为以太网帧提供完整性保护和可选加密。[IEEE 802.1X](12-ieee-802-1x.md) · [MACsec](13-macsec.md)
+- **跨网络承载二层业务。** L2TP 可以通过隧道传送 PPP 会话。VXLAN 和 Geneve 可以通过 UDP/IP 承载以太网帧，用于构建虚拟二层网络。[L2TP](14-l2tp.md) · [VXLAN](15-vxlan.md) · [Geneve](16-geneve.md)
