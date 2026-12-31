@@ -154,7 +154,7 @@ TEST rsp      aa    ab     f3       12 34
 
 ### IEEE 802.11 与 LLC/SNAP
 
-沿用[笔记本通过 AP 把 IPv4 数据报发给网关的例子](04-ieee-802-11-wlan.md#一个-ipv4-数据报如何经过-ap)。假设无线端发送一个未加密、未分片的普通三地址数据帧，没有 QoS Control 和 HT Control。此时 MAC 首部占 24 字节，帧体一开始就是 LLC 首部。这里没有以太网的 Length/Type 字段。[IEEE 802.11 帧格式](04-ieee-802-11-wlan.md#_802-11-mac-帧的格式) · [IEEE 802.1 工作组的有线与无线桥接说明](https://www.ieee802.org/1/files/public/docs2012/new-nfinn-wired-wireless-bridges-0612-v01.pdf#page=38)
+笔记本通过无线接入点（AP）向有线侧的网关发送一份 100 字节的 IPv4 数据报。假设笔记本发出的是未加密、未分片的三地址数据帧，没有 QoS Control 和 HT Control。此时 MAC 首部占 24 字节，帧体一开始就是 LLC 首部。这里没有以太网的 Length/Type 字段。[IEEE 802.11 帧格式](04-ieee-802-11-wlan.md#_802-11-mac-帧的格式) · [IEEE 802.1 工作组的有线与无线桥接说明](https://www.ieee802.org/1/files/public/docs2012/new-nfinn-wired-wireless-bridges-0612-v01.pdf#page=38)
 
 ```text
 0                 24         27               32

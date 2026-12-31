@@ -1,6 +1,6 @@
 # IEEE 802.1AE MACsec：链路层安全协议
 
-在[上一节](13-ieee-802-1x.md#认证成功后-数据帧是否加密)中，主机 A 通过了 802.1X 认证，交换机 S1 把端口 p1 分配到 VLAN 100。A 广播 ARP 请求时，从这段链路上的帧就能直接读出请求中的目标 IPv4 地址 `192.0.2.20`。
+主机 A 接在交换机 S1 的 p1 端口上。A 通过 802.1X 认证后，S1 把 p1 划入 VLAN 100。A 要查询同一 VLAN 内主机 B 的 MAC 地址，于是广播一份 ARP 请求。如果这段链路没有启用加密，观察者就能从帧中直接读出 B 的 IPv4 地址 `192.0.2.20`。
 
 现在让 A 和 S1 在这段链路上启用 [IEEE 802.1AE](https://1.ieee802.org/security/802-1ae/) 定义的 **MAC 安全协议（MAC Security，MACsec）**。它在 L2 数据链路层（Data Link Layer）为帧提供完整性保护和数据源认证，还可按需启用加密和重放保护。把数据全部加密后，观察者仍能看出这是一帧广播，却连标识 ARP 的 `08 06` 也看不到了。
 
@@ -89,7 +89,7 @@ Secure Data
 
 ## 从一帧广播中读出 MACsec 封装
 
-沿用[前面的 ARP 请求](06-arp.md#请求与应答)。A（`192.0.2.10`）查询 B（`192.0.2.20`）的 MAC 地址。假设 A 在以太网填充之前执行 MACsec 封装，显式携带 SCI，使用 GCM-AES-128，机密性偏移量为 0。
+A（`192.0.2.10/24`）发出的 ARP 请求以 `ff:ff:ff:ff:ff:ff` 为目的 MAC，查询 B（`192.0.2.20/24`）的 MAC 地址。假设 A 在以太网填充之前执行 MACsec 封装，显式携带 SCI，使用 GCM-AES-128，机密性偏移量为 0。
 
 下面构造一帧 A 发往 S1 的报文。左列是从目的 MAC 开始的十进制字节偏移，中间是链路上传输的十六进制字节。示例保留了抓包时常被网卡去掉的 FCS。
 
@@ -207,13 +207,13 @@ lowestPN = max(1, nextPN - W)
 
 ## 802.1X 如何为 MACsec 建立和更换密钥
 
-前面的例子假定 A 和 S1 已经有了相同的 SAK。上一节的 EAP-Success 只有 4 字节，里面没有密钥。双方可以通过 [IEEE 802.1X](https://1.ieee802.org/security/802.1x/) 定义的 MACsec 密钥协商协议（MACsec Key Agreement，MKA）建立安全关联。
+A 和 S1 必须持有相同的 SAK，才能收发上面这帧受保护的 ARP 请求。认证成功时，A 收到的 EAP-Success 报文只有 4 字节，里面没有密钥。双方可以通过 [IEEE 802.1X](https://1.ieee802.org/security/802.1x/) 定义的 MACsec 密钥协商协议（MACsec Key Agreement，MKA）建立安全关联。
 
 ### 从认证结果到数据密钥
 
-沿用 A 通过 S1 向认证服务器进行 EAP-TLS 认证的过程。A 和服务器分别从 TLS 会话导出主会话密钥（Master Session Key，MSK），服务器再通过受保护的认证后端把相应的密钥材料交给获授权的 S1。[RFC 9190 第 2.3 节](https://www.rfc-editor.org/rfc/rfc9190.html#section-2.3) · [RFC 5247 的 EAP 密钥管理框架](https://www.rfc-editor.org/rfc/rfc5247.html)
+假设 A 使用 EAP-TLS 向认证服务器证明身份。S1 在两者之间转交 EAP 报文，与 A 之间使用 EAPOL，与认证服务器之间使用 RADIUS。A 和服务器分别从 TLS 会话导出主会话密钥（Master Session Key，MSK），服务器再通过受保护的认证后端把相应的密钥材料交给获授权的 S1。[RFC 9190 第 2.3 节](https://www.rfc-editor.org/rfc/rfc9190.html#section-2.3) · [RFC 5247 的 EAP 密钥管理框架](https://www.rfc-editor.org/rfc/rfc5247.html)
 
-1. **确定双方共享的密钥。** A 和 S1 利用 MSK 派生连接关联密钥（Connectivity Association Key，CAK），并结合 EAP 会话标识等信息派生密钥名（CAK Name，CKN）。在上节的 RADIUS 透传场景中，S1 可以通过 EAP-Key-Name 属性取得 EAP 会话标识。两台交换机之间也可以预先配置相同的 CAK 和 CKN。[RFC 7268 第 2.2 节](https://www.rfc-editor.org/rfc/rfc7268.html#section-2.2)
+1. **确定双方共享的密钥。** A 和 S1 利用 MSK 派生连接关联密钥（Connectivity Association Key，CAK），并结合 EAP 会话标识等信息派生密钥名（CAK Name，CKN）。S1 可以从 RADIUS 服务器返回的 EAP-Key-Name 属性中取得 EAP 会话标识。两台交换机之间也可以预先配置相同的 CAK 和 CKN。[RFC 7268 第 2.2 节](https://www.rfc-editor.org/rfc/rfc7268.html#section-2.2)
 2. **发现并验证对端。** 双方用 CAK 和 CKN 派生完整性校验密钥（Integrity Check Value Key，ICK）和密钥加密密钥（Key Encrypting Key，KEK）。MKA 协议数据单元（MKPDU）以明文携带 CKN。接收端据此找到相应的 CAK，用对应的 ICK 验证报文。双方通过相互通告确认对端在线。[IEEE 802.1 工作组对 CKN 的说明](https://www.ieee802.org/1/files/public/docs2022/x-seaman-ckns-kmds-1022-v0.pdf#page=2)
 3. **分发 SAK。** 参与方选出密钥服务器（Key Server），假设本例选中 S1。S1 选择双方支持的密码套件，生成 SAK，用 KEK 封装后放入 MKPDU 的 Distributed SAK 参数集。A 验证报文、解封 SAK，并把它安装到本地 SecY。双方通过 SAK Use 参数集通告密钥的收发状态。[IEEE 802.1 工作组的密钥分发示例](https://www.ieee802.org/1/files/public/docs2025/x-seaman-mka-optimizations-0325-v06.pdf#page=4)
 
@@ -283,7 +283,7 @@ B 回送单播应答时，S1 从干道收到的源 MAC 是 B 的 `02:00:00:00:00
 
 ### 干道上的 VLAN 标签是否可见
 
-如果 S1 和 S2 也启用 MACsec，它们可以建立独立的安全通道。S1 先给请求加上 [VLAN 100 标签](09-ieee-802-1q-vlan.md#标签的字段)，再把带标签的帧交给干道上的 SecY。机密性偏移量为 0 时，下面方括号中的字节一起加密。[IEEE 802.1AE 的 VLAN 封装示例](https://www.ieee802.org/1/files/public/docs2010/new-seaman-1AE-markup-for-gcm-aes-256-0710-v2.pdf#page=80)
+如果 S1 和 S2 也启用 MACsec，它们可以建立独立的安全通道。S1 先给请求加上 VID 为 100 的 802.1Q 标签，再把带标签的帧交给干道上的 SecY。机密性偏移量为 0 时，下面方括号中的字节一起加密。[IEEE 802.1AE 的 VLAN 封装示例](https://www.ieee802.org/1/files/public/docs2010/new-seaman-1AE-markup-for-gcm-aes-256-0710-v2.pdf#page=80)
 
 ```text
 S1 -> S2    Dst MAC | Src MAC | SecTAG | [81 00 00 64 08 06 ARP ...] | ICV

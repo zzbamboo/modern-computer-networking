@@ -12,3 +12,7 @@
 - docs/01-network-fundamentals/ 下的04～07这种协议的不要引用`hell`示例。先讲协议格式和内容，协议字段都要全描述清楚。并在讲协议时优先使用ASCII 协议报文格式图，并给出RFC网页地址。
 - docs/ 01-network-fundamentals 02-linux-networking 03-advanced-networking 的内容中都不需要写linux实验，实验最后统一放在04-network-labs中。
 - 文件名称修改最好用`git mv`命令,尽最大努力保持git记录完整，不要动不动就直接用系统mv命令，这样会导致git要重新追踪。 
+
+## 每章编写原则
+- 在举一些ip、网段、交换机、路由器配置的这种和协议内容无关例子时不要引用其他章节的内容，保持阅读每章内容时流畅。
+- 在举例复杂的例子时尽量用完整的图来辅助理解。
