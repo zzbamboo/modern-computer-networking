@@ -17,7 +17,13 @@ export default defineConfig({
   title,
   description: project.description,
   base: '/',
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]],
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+    // Google、Bing 和百度的站点所有权验证
+    ['meta', { name: 'google-site-verification', content: '8OfXsv0DvfkIsoKzQKlA8j-aBSZzCc3gWbnEmhMirtA' }],
+    ['meta', { name: 'msvalidate.01', content: '18832039A426F0EB67DF16ACC6ADF01D' }],
+    ['meta', { name: 'baidu-site-verification', content: 'codeva-shN7etWWOT' }],
+  ],
   lastUpdated: true,
   srcExclude: ['README.md', 'AGENTS.md', 'downloads/**', 'assets/**', 'labs/**', 'examples/**', 'scripts/**'],
 
