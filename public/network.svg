@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 320" width="360" height="320">
+  <title>数据包从主机经过交换机、路由器到达服务器</title>
+  <defs>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="9" cy="9" r="1.2" fill="#889ad6" opacity=".48"/>
+    </pattern>
+    <g id="host" stroke="#374fa7" stroke-linejoin="round" stroke-width="2.5">
+      <path d="m-13 16 13-7 13 7-13 8Z" fill="#afc4ff"/>
+      <path d="M0 3v12" stroke-width="5"/>
+      <path d="m-21-32 5-3 37 21v29l-5 3-37-21Z" fill="#95adee"/>
+      <path d="m-21-32 37 21v29L-21-3Z" fill="#e5efff"/>
+      <path d="m-15-19 5 7-5 1m9 6 9 5" fill="none" stroke-linecap="round"/>
+    </g>
+    <g id="server" stroke="#374fa7" stroke-linejoin="round" stroke-width="2.5">
+      <path d="m-23 1 23-13 23 13v14L0 28l-23-13Z" fill="#acc4ff"/>
+      <path d="M0 28V14L23 1v14Z" fill="#5872cd"/>
+      <path d="m-23 1 23 13L23 1 0-12Z" fill="#edf4ff"/>
+      <path d="m-17 11 10 6" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect x="9" y="16" width="342" height="288" rx="80" fill="url(#dots)"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="m49 115 94 55 93 54m-93-146 78 46 93 54" fill="none" stroke="#869bda" stroke-width="3" stroke-dasharray="5 7"/>
+    <g fill="#e8efff" stroke="#7994d7" stroke-width="3">
+      <circle cx="143" cy="78" r="6"/><circle cx="314" cy="178" r="6"/>
+      <circle cx="236" cy="224" r="6"/>
+    </g>
+    <use href="#host" x="49" y="115" opacity=".75"/>
+    <path d="M49 225 309 73" fill="none" stroke="#119d90" stroke-width="5"/>
+    <path d="m84 198 9 1-3 9m173-115 9 1-3 9" stroke="#119d90" stroke-width="4" fill="none"/>
+    <use href="#host" x="49" y="225"/>
+    <g transform="translate(143 169)" stroke="#334d9d" stroke-width="2.5">
+      <path d="m-39-5 39-22 39 22v18L0 35l-39-22Z" fill="#92adee"/>
+      <path d="M0 35V17L39-5v18Z" fill="#526bc0"/>
+      <path d="M-39-5 0 17 39-5 0-27Z" fill="#ecf3ff"/>
+      <path d="m-30 7 4 2m5 3 4 2m5 3 4 2m-7-21 18-10-6-1m18 5L-3 2l6 1" fill="none"/>
+    </g>
+    <g transform="translate(221 124)" stroke="#334d9d" stroke-width="2.5">
+      <path d="M-33-10v23a33 18 0 0 0 66 0v-23Z" fill="#5977d2"/>
+      <ellipse cy="-10" rx="33" ry="19" fill="#d8e6ff"/>
+      <path d="m-16-1 31-18-7 1m-23-1L16-1l-7-1" fill="none"/>
+    </g>
+    <use href="#server" x="309" y="73"/>
+    <use href="#server" x="309" y="53"/>
+  </g>
+  <g fill="#657fc7" font-family="monospace" font-weight="bold" font-size="14" text-anchor="middle">
+    <text x="49" y="269">A</text><text x="143" y="230">L2</text>
+    <text x="221" y="72">L3</text><text x="309" y="123">B</text>
+  </g>
+</svg>

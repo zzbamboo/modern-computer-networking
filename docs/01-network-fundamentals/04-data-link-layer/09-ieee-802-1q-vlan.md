@@ -1,3 +1,7 @@
+---
+description: VLAN（虚拟局域网）将一个二层网络划分为多个广播域。IEEE 802.1Q 标签中的 VLAN ID 让多个 VLAN 共用一条 Trunk 链路。QinQ 再加一层标签，区分使用相同 VLAN ID 的不同客户。
+---
+
 # IEEE 802.1Q VLAN：虚拟局域网与 QinQ
 
 VLAN（Virtual Local Area Network，虚拟局域网）把一个交换网络划分成多个独立的广播域。同一 VLAN 的主机可以接在不同的交换机上。多个 VLAN 共用一条以太网链路时，接收端可以通过 IEEE 802.1Q 标签区分这些 VLAN 的帧。[IEEE 802.1Q-2022](https://1.ieee802.org/maintenance/p802-1q-rev/)

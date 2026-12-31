@@ -1,3 +1,7 @@
+---
+description: ARP（地址解析协议）用于在本地链路上查询下一跳 IPv4 地址对应的 MAC 地址。主机根据请求和应答报文中的地址字段更新邻居缓存，还可在启用 IPv4 地址前发送 ARP 探测报文，检查地址冲突。
+---
+
 # ARP：地址解析协议
 
 在以太网上发送 IPv4 单播数据报时，发送端需要知道下一跳的 MAC 地址，才能填写以太网帧的目的 MAC。ARP（Address Resolution Protocol，地址解析协议）用于在本地链路上查询下一跳 IPv4 地址对应的 MAC 地址。[RFC 826](https://www.rfc-editor.org/rfc/rfc826.html)

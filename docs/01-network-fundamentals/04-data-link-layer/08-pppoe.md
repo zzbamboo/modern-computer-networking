@@ -1,3 +1,7 @@
+---
+description: PPPoE（以太网上的点对点协议）让主机在以太网上发现接入集中器并建立 PPP 会话。PPPoE 首部和 PPP 协议字段共占 8 字节，因此以太网载荷上限为 1500 字节时，IP MTU 通常为 1492 字节。
+---
+
 # PPPoE：以太网上的点对点协议
 
 [PPP](07-ppp.md) 链路只有两个端点，以太网上却可能有多台设备提供宽带接入服务。家用路由器发起 PPPoE（Point-to-Point Protocol over Ethernet）拨号时，第一帧该发给谁？

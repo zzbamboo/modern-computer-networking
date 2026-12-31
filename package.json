@@ -1,11 +1,12 @@
 {
-  "name": "modern-linux-networking",
+  "name": "modern-computer-networking",
+  "description": "《现代计算机网络》系统讲解计算机网络协议、Linux 内核网络子系统、高级网络技术与可复现的网络实验。",
   "private": true,
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "check": "python3 scripts/check_book.py",
     "docs:dev": "vitepress dev",
-    "docs:build": "vitepress build",
+    "docs:build": "vitepress build && python3 scripts/check_seo.py",
     "docs:preview": "vitepress preview"
   },
   "engines": {

@@ -1,3 +1,7 @@
+---
+description: IEEE 802.11 规定了站点如何接入无线局域网（WLAN）和共享无线信道。接收端根据 MAC 数据帧中的 To DS 和 From DS 标志判断各地址字段分别代表哪台设备。
+---
+
 # IEEE 802.11 WLAN：无线局域网
 
 IEEE 802.11 定义了无线局域网（Wireless Local Area Network，WLAN）的介质访问控制（MAC）和[物理层（PHY）](../03-physical-layer.md)规范。MAC 子层规定站点如何组织和寻址帧、共享信道、确认和重传帧。数据帧的地址字段既能标识无线一跳的收发双方，也能标识数据在二层网络中的源和目的。[IEEE Std 802.11-2024](https://standards.ieee.org/ieee/802.11/10548/)

@@ -1,32 +1,25 @@
-# 现代 Linux 网络
+# 现代计算机网络
 
-[在线阅读](https://net.zhumouren.cn/) · [全书目录](SUMMARY.md) · [GitHub 仓库](https://github.com/zzbamboo/modern-linux-networking)
+**协议原理、Linux 内核与工程实践**
 
-《现代 Linux 网络》是我整理计算机网络原理与 Linux 网络技术的个人知识库。全书从协议如何封装和传输数据讲起，结合 **Linux 6.1.194** 内核源码分析数据包的接收、转发与发送过程，再通过可复现的网络实验验证这些机制。
+*Modern Computer Networking — Protocols, the Linux Kernel, and Network Engineering*
+
+[在线阅读](https://net.zhumouren.cn/) · [全书目录](SUMMARY.md)
+
+《现代计算机网络》面向已有计算机网络基础的读者，以 Linux 为主要实现平台。全书从网络协议的设计与报文交互讲起，结合 **Linux 6.1.194** 内核源码分析数据包的处理过程，探讨复杂网络的设计与实现，并通过可复现的实验验证协议行为和系统配置。
 
 ## 全书结构
 
 | 篇目 | 内容 |
 | --- | --- |
-| [第一篇 计算机网络基础](docs/01-network-fundamentals/README.md) | 网络分层、封装、TCP/IP 协议族和各层协议 |
+| [第一篇 计算机网络基础](docs/01-network-fundamentals/README.md) | 网络分层与封装、TCP/IP 协议族、各层协议的报文格式与交互过程 |
 | [第二篇 Linux 网络与内核网络子系统](docs/02-linux-networking/README.md) | 网络设备、收发包路径、协议栈、路由、Netfilter 和流量控制 |
 | [第三篇 Linux 高级网络](docs/03-advanced-networking/README.md) | 高级路由、代理与隧道、容器网络、负载均衡和可编程网络 |
-| [第四篇 Linux 网络实验](docs/04-network-labs/README.md) | 实验环境、操作步骤和结果验证 |
-
-本书**通常采用 OSI 七层模型的层次编号，同时使用 TCP/IP 协议体系讨论实际通信**。层名使用中英文标注，例如 L1 物理层（Physical Layer）和 L2 数据链路层（Data Link Layer）。[TCP/IP 协议族结构和协议](docs/01-network-fundamentals/02-tcp-ip-protocol-suite.md)
-
-## 文档维护
-
-正文放在 `docs/` 下。网站侧栏和翻页顺序由 [SUMMARY.md](SUMMARY.md) 生成。新增、移动或重命名章节时，同步更新目录中的标题、链接和层级。
-
-- 每级从 `01` 重新编号。目录和文件名使用小写英文，单词之间用连字符分隔。目录首页使用 `README.md`。
-- `SUMMARY.md` 每级缩进两个空格。章、节的目录标题带编号，页面一级标题省略编号。例如，`03-ieee-802-3-ethernet.md` 的目录标题为「03 IEEE 802.3 Ethernet：以太网」，页面标题为「IEEE 802.3 Ethernet：以太网」。
-- 同一目录内可用 `- **数据链路层基础**` 这样的加粗列表项标记分类，与其后的章节链接缩进相同。分类只在目录和侧栏中分隔章节，不占编号，不参与翻页。
-- Mermaid 图直接写在文章的 `mermaid` 代码块中。图片和其他图表源文件放在 `assets/`，示例代码放在 `examples/`，实验脚本和配置放在 `labs/`。本地参考源码放在 `downloads/`，该目录不纳入 Git 和网站构建。
+| [第四篇 Linux 网络实验](docs/04-network-labs/README.md) | 网络拓扑搭建、报文捕获、系统观测与实验结果分析 |
 
 ## 网站预览与发布
 
-网站使用 VitePress。建议与 GitHub Actions 保持一致，使用 Node.js 24 和 pnpm 12.29.0。在仓库根目录安装依赖并启动开发服务器。
+网站使用 VitePress。建议与 GitHub Actions 保持一致，使用 Node.js 24、pnpm 12.29.0 和 Python 3。在仓库根目录安装依赖并启动开发服务器。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -43,6 +36,4 @@ pnpm docs:build
 pnpm docs:preview
 ```
 
-`pnpm check` 调用 [scripts/check_book.py](scripts/check_book.py)，核对目录层级、编号、文件链接和一级标题。只有这一步需要 Python 3，无需安装第三方 Python 包。
-
-推送到 `main` 分支后，[GitHub Actions](.github/workflows/deploy-pages.yml) 会自动检查目录并构建网站。检查和构建通过后，将 `.vitepress/dist/` 发布到 GitHub Pages。
+推送到 `main` 分支后，[GitHub Actions](.github/workflows/deploy-pages.yml) 会自动检查并构建网站。全部通过后，将 `.vitepress/dist/` 发布到 GitHub Pages。

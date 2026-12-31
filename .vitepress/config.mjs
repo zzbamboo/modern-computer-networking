@@ -1,24 +1,33 @@
-import { copyFileSync } from 'node:fs'
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { defineConfig } from 'vitepress'
+import project from '../package.json' with { type: 'json' }
 import { mermaidMarkdown } from './mermaid.mjs'
-import { bookSidebar } from './sidebar.mjs'
+import { bookLinks, rewrite, writeRedirects } from './routes.mjs'
+import { bookSeo, pageMetadata } from './seo.mjs'
+import { bookNavigation } from './sidebar.mjs'
 
-const repository = 'https://github.com/zzbamboo/modern-linux-networking'
+const repository = `https://github.com/zzbamboo/${project.name}`
+const origin = 'https://' + readFileSync(new URL('../CNAME', import.meta.url), 'utf8').trim()
+const title = '现代计算机网络'
+const { sidebar, pages } = bookNavigation()
 
 export default defineConfig({
   lang: 'zh-CN',
-  title: '现代 Linux 网络',
-  description: '计算机网络协议、Linux 网络子系统、内核源码分析与可复现的网络实验。源码版本为 Linux 6.1.194。',
-  // 自定义域名 https://net.zhumouren.cn/ 使用域名根路径。
+  title,
+  description: project.description,
   base: '/',
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]],
   lastUpdated: true,
-  srcExclude: ['AGENTS.md', 'downloads/**', 'assets/**', 'labs/**', 'examples/**', 'scripts/**'],
+  srcExclude: ['README.md', 'AGENTS.md', 'downloads/**', 'assets/**', 'labs/**', 'examples/**', 'scripts/**'],
 
-  // 保留 GitHub 使用的 README.md，构建时映射为网站目录首页。
-  rewrites: path => path.replace(/(^|\/)README\.md$/, '$1index.md'),
+  cleanUrls: true,
+  rewrites: rewrite,
+  ...bookSeo(pages, origin, title),
   buildEnd({ root, outDir }) {
     copyFileSync(join(root, 'CNAME'), join(outDir, 'CNAME'))
+    writeFileSync(join(outDir, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`)
+    writeRedirects(outDir, origin)
   },
   vite: {
     server: { watch: { ignored: ['**/downloads/**'] } },
@@ -35,31 +44,18 @@ export default defineConfig({
   markdown: {
     config(md) {
       mermaidMarkdown(md)
-
-      const renderLink = md.renderer.rules.link_open
-      md.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
-        const token = tokens[index]
-        const href = token.attrGet('href')
-        if (href && !/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href)) {
-          token.attrSet('href', href.replace(/(^|\/)README\.md(?=[?#]|$)/, '$1index.md'))
-          // 程序和配置文件链接到 GitHub，复用仓库中唯一一份源码。
-          if (/\.(?:py|sh|mjs|json|ya?ml)$/.test(href)) {
-            const source = posix.normalize(posix.join(posix.dirname(env.relativePath), href))
-            token.attrSet('href', `${repository}/blob/main/${source}`)
-          }
-        }
-        return renderLink(tokens, index, options, env, renderer)
-      }
+      pageMetadata(md)
+      bookLinks(md, pages, repository)
     },
   },
 
   themeConfig: {
     nav: [
       { text: '首页', link: '/' },
-      { text: '全书目录', link: '/SUMMARY' },
-      { text: '部署说明', link: '/#网站预览与发布' },
+      { text: '全书目录', link: '/summary' },
+      { text: '关于本书', link: '/#关于本书' },
     ],
-    sidebar: bookSidebar(),
+    sidebar,
     socialLinks: [{ icon: 'github', link: repository }],
     outline: { level: [2, 3], label: '本页目录' },
     docFooter: { prev: '上一篇', next: '下一篇' },

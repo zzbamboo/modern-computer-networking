@@ -1,3 +1,7 @@
+---
+description: PPP（点对点协议）用协议字段区分同一条链路上的控制报文和网络层数据报。两端用 LCP 协商链路参数，按需完成 PAP 或 CHAP 认证，再分别用 IPCP 和 IPv6CP 启用 IPv4 和 IPv6。
+---
+
 # PPP：点对点协议
 
 PPP（Point-to-Point Protocol，点对点协议）在 L2 数据链路层（Data Link Layer）连接两个端点。路由选定一条 PPP 链路后，帧的接收方就确定了，发送端无需用 [ARP](06-arp.md) 查询下一跳的 MAC 地址。接收端仍需区分链路控制报文、IPv4 数据报和 IPv6 数据报，PPP 用 `Protocol` 字段标明载荷的协议。[RFC 1661 第 1 节](https://www.rfc-editor.org/rfc/rfc1661.html#section-1)
