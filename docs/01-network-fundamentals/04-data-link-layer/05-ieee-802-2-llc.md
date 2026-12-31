@@ -124,10 +124,10 @@ TEST rsp      aa    ab     f3       12 34
 | LLC 首部 | SNAP OUI | SNAP PID | 后续内容 |
 | --- | --- | --- | --- |
 | `42 42 03` | — | — | [STP、RSTP 或 MSTP 的 BPDU](10-stp.md#bpdu-的以太网封装)。 |
-| `fe fe 03` | — | — | ISO 网络层协议，下一字节为 [`0x83`](https://www.rfc-editor.org/rfc/rfc7356.html#section-3.1) 时为 [IS-IS](../05-network-layer/08-is-is.md)。 |
-| `aa aa 03` | `00 00 00` | `08 00` | [IPv4](../05-network-layer/01-ipv4.md) 数据报。 |
+| `fe fe 03` | — | — | ISO 网络层协议，下一字节为 [`0x83`](https://www.rfc-editor.org/rfc/rfc7356.html#section-3.1) 时为 [IS-IS](../05-network-layer/11-is-is.md)。 |
+| `aa aa 03` | `00 00 00` | `08 00` | [IPv4](../05-network-layer/03-ipv4.md) 数据报。 |
 | `aa aa 03` | `00 00 00` | `08 06` | [ARP](06-arp.md) 请求或应答。 |
-| `aa aa 03` | `00 00 00` | `86 dd` | [IPv6](../05-network-layer/02-ipv6.md) 数据报。 |
+| `aa aa 03` | `00 00 00` | `86 dd` | [IPv6](../05-network-layer/04-ipv6.md) 数据报。 |
 | `aa aa 03` | `00 00 0c` | `01 0b` | Cisco PVST+ 或 Rapid PVST+ 按 VLAN 发送的 BPDU。 |
 | `aa aa 03` | `00 00 0c` | `20 00` | Cisco CDP 邻居发现报文。 |
 | `aa aa 03` | `00 00 0c` | `20 03` | Cisco VTP 报文，用于分发 VLAN 配置信息。 |

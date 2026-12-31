@@ -498,7 +498,7 @@ X -------- 1 packet -------> R
     Dst IP = 239.1.1.1
 ```
 
-Y 和 Z 可以通过 [IGMP](../05-network-layer/05-igmp.md) 向相邻路由器报告 IPv4 组成员关系。承载网络中有多台路由器时，它们可以用 [PIM](../05-network-layer/10-pim.md) 建立组播转发树。[RFC 7348 第 4.2～4.3 节](https://www.rfc-editor.org/rfc/rfc7348.html#section-4.2)
+Y 和 Z 可以通过 [IGMP](../05-network-layer/16-igmp.md) 向相邻路由器报告 IPv4 组成员关系。承载网络中有多台路由器时，它们可以用 [PIM](../05-network-layer/18-pim.md) 建立组播转发树。[RFC 7348 第 4.2～4.3 节](https://www.rfc-editor.org/rfc/rfc7348.html#section-4.2)
 
 ### 入口复制
 
@@ -542,7 +542,7 @@ FDB   (5000, MAC B) --> 203.0.113.20
 
 ### 通过 EVPN 分发远端信息
 
-使用 [EVPN（Ethernet VPN，以太网虚拟专用网络）](../05-network-layer/22-evpn.md) 作为控制平面时，VTEP 可以通过 [BGP](../05-network-layer/09-bgp.md) 通告这些信息。假设 Y 已经从本地端口学到 B，X 就有机会在收到来自 B 的第一帧之前得知 B 的位置。
+使用 [EVPN（Ethernet VPN，以太网虚拟专用网络）](../05-network-layer/32-evpn.md) 作为控制平面时，VTEP 可以通过 [BGP](../05-network-layer/12-bgp.md) 通告这些信息。假设 Y 已经从本地端口学到 B，X 就有机会在收到来自 B 的第一帧之前得知 B 的位置。
 
 ```text
 X <------ EVPN Type 2: MAC B ------- Y <---- B
@@ -662,4 +662,4 @@ Y 读到 VNI 5000，就在 VLAN 200 中转发广播，E 所在的 VLAN 400 收�
 
 **VNI 用于选择广播域，VXLAN 本身不验证发送端身份，也不加密内层帧。** 在前面的 ARP 报文中，从偏移 `42` 开始就能读到 VXLAN 首部，继续向后还能读到 A 的 MAC 和 IP 地址。启用数据平面学习时，错误的来源信息还可能影响远端 MAC 表项。
 
-因此，接入侧要限制各端口能进入哪些广播域，承载网络要限制哪些端点可以向 VTEP 发送 VXLAN 报文、加入相应的组播组。若 X 和 Y 之间还需要身份认证、完整性保护和机密性，可以用 [IPsec](../05-network-layer/13-ipsec.md) 保护两端之间的流量，并在计算路径 MTU 时计入新增开销。[RFC 7348 第 7 节](https://www.rfc-editor.org/rfc/rfc7348.html#section-7)
+因此，接入侧要限制各端口能进入哪些广播域，承载网络要限制哪些端点可以向 VTEP 发送 VXLAN 报文、加入相应的组播组。若 X 和 Y 之间还需要身份认证、完整性保护和机密性，可以用 [IPsec](../05-network-layer/22-ipsec.md) 保护两端之间的流量，并在计算路径 MTU 时计入新增开销。[RFC 7348 第 7 节](https://www.rfc-editor.org/rfc/rfc7348.html#section-7)

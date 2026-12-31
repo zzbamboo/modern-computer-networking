@@ -131,7 +131,7 @@ B 和 C 的网卡在正常单播接收模式下发现目的 MAC 属于 D，会�
 
 ### 组播如何选择端口
 
-对于 IP 组播，交换机可以侦听 IPv4 的 [IGMP](../05-network-layer/05-igmp.md) 或 IPv6 的 [MLD](../05-network-layer/06-mld.md) 报文，记录哪些端口后面有组成员、哪些端口通往组播路由器。转发相应组播数据时，就可以缩小复制范围。[RFC 4541 第 2 节](https://www.rfc-editor.org/rfc/rfc4541.html#section-2)
+对于 IP 组播，交换机可以侦听 IPv4 的 [IGMP](../05-network-layer/16-igmp.md) 或 IPv6 的 [MLD](../05-network-layer/17-mld.md) 报文，记录哪些端口后面有组成员、哪些端口通往组播路由器。转发相应组播数据时，就可以缩小复制范围。[RFC 4541 第 2 节](https://www.rfc-editor.org/rfc/rfc4541.html#section-2)
 
 还有一些保留的组地址遵循专门的桥接规则。例如，常用的 [LLDP 目的地址](12-ieee-802-1ab-lldp.md#目的-mac-决定通告能传多远) `01:80:c2:00:00:0e` 把通告限制在相邻设备之间，网桥不会把它当作普通组播数据向其他端口泛洪。
 

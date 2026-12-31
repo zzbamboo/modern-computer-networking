@@ -47,14 +47,14 @@ Length 和 Type 共用帧首偏移 `12` 处的两个字节。**发送端按所�
 
 | Type 值 | 协议或标签 | 含义与用途 |
 | --- | --- | --- |
-| `0x0800` | [IPv4](../05-network-layer/01-ipv4.md) | 承载 IPv4 数据报。 |
+| `0x0800` | [IPv4](../05-network-layer/03-ipv4.md) | 承载 IPv4 数据报。 |
 | `0x0806` | [ARP](06-arp.md) | 根据 IPv4 地址查询 MAC 地址，请求和应答都用此值。 |
 | `0x8035` | [RARP](https://www.rfc-editor.org/rfc/rfc903.html) | 早期主机根据自身的 MAC 地址查询 IPv4 地址。 |
 | `0x8100` | [802.1Q C-Tag](09-ieee-802-1q-vlan.md) | 客户 VLAN 标签，常见于单标签帧和 QinQ 内层。 |
-| `0x86dd` | [IPv6](../05-network-layer/02-ipv6.md) | 承载 IPv6 数据报，包括[邻居发现](../05-network-layer/04-ndp.md)报文。 |
+| `0x86dd` | [IPv6](../05-network-layer/04-ipv6.md) | 承载 IPv6 数据报，包括[邻居发现](../05-network-layer/06-ndp.md)报文。 |
 | `0x8808` | MAC Control | 操作码为 `0x0001` 时表示 PAUSE 流控帧。 |
 | `0x8809` | Slow Protocols | 子类型为 `0x01` 时表示链路聚合控制协议（[LACP](11-ieee-802-1ax-lacp.md)）。 |
-| `0x8847` | [MPLS](../05-network-layer/17-mpls.md) | 用于单播帧，以及栈顶标签由下游分配的组播帧。 |
+| `0x8847` | [MPLS](../05-network-layer/24-mpls.md) | 用于单播帧，以及栈顶标签由下游分配的组播帧。 |
 | `0x8848` | MPLS（上游分配） | 仅用于栈顶标签由上游分配的组播以太网帧。 |
 | `0x8863` | [PPPoE 发现](08-pppoe.md) | 发现接入集中器、建立或终止会话。 |
 | `0x8864` | [PPPoE 会话](08-pppoe.md) | PPPoE 首部之后是 PPP 协议号和数据。 |
@@ -102,7 +102,7 @@ IPv4 destination    Dst MAC            Src MAC            Type
 198.51.100.20       02 00 00 00 00 01  02 00 00 00 00 0a  08 00
 ```
 
-两帧的源 MAC 和 EtherType 相同。第一帧的目的 MAC 是 B 的地址。第二帧经 R 转发，目的 MAC 是 R 的地址，帧内的目的 IP 仍为 `198.51.100.20`。沿途的[二层交换机](02-layer-2-switching.md)根据目的 MAC 选择出站端口，R 取出数据报后再查路由。[RFC 1812 第 5.2 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2) · [IPv6 邻居发现](../05-network-layer/04-ndp.md)
+两帧的源 MAC 和 EtherType 相同。第一帧的目的 MAC 是 B 的地址。第二帧经 R 转发，目的 MAC 是 R 的地址，帧内的目的 IP 仍为 `198.51.100.20`。沿途的[二层交换机](02-layer-2-switching.md)根据目的 MAC 选择出站端口，R 取出数据报后再查路由。[RFC 1812 第 5.2 节](https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2) · [IPv6 邻居发现](../05-network-layer/06-ndp.md)
 
 ## 共享介质与全双工链路
 
